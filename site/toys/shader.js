@@ -1,4 +1,6 @@
 // Generated from Sources/AnimCursorToys/ToyShader.swift by scripts/site-shader.py. Do not edit.
+/** The number that the shader knows each character by. */
+export const characters = {"mochi": 0, "snow": 1, "anya": 2, "biscuit": 3, "mali": 4, "puff": 5, "twinkle": 6};
 export const toyShader = `#version 300 es
 precision highp float;
 in vec2 uv;
@@ -13,8 +15,9 @@ const int mochi = 0;
 const int snow = 1;
 const int anya = 2;
 const int biscuit = 3;
-const int puff = 4;
-const int twinkle = 5;
+const int mali = 4;
+const int puff = 5;
+const int twinkle = 6;
 const int head = 1;
 const int torso = 2;
 const int tail = 3;
@@ -22,7 +25,7 @@ const int collar = 4;
 
 vec2 rotated(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x + s * v.y, c * v.y - s * v.x); }
 float ellipsoid(vec3 p, vec3 r) { float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.0) / b; }
-float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * float(k) * 0.25; }
 float rod(vec3 p, vec3 a, vec3 b, float r1, float r2) {
     vec3 q = p - a, d = b - a;
     float h = saturate(dot(q, d) / dot(d, d));
@@ -107,9 +110,27 @@ struct Paint { vec3 color; float gloss; };
         return melt(d, ears(h), 0.05);
     }
     vec3 hip(int i) { return vec3(i < 2 ? 0.16 : -0.38, 0.36, i % 2 == 0 ? 0.155 : -0.155); }
+    float raised(int i) { return i < 2 ? ramp(0.30, 0.62, u.feet[i].y) : 0.0; }
+    vec3 legPoint(int i, float t) {
+        float side = i % 2 == 0 ? 1.0 : -1.0;
+        vec3 shoulder = hip(i) + vec3(0.14, 0.14, 0.05 * side) * raised(i);
+        vec3 bend = vec3(0.05, -0.08, 0.03 * side) * raised(i);
+        return mix(shoulder, u.feet[i].xyz, t) + bend * 2.0 * t * (1.0 - t);
+    }
+    int legPieces(int i) { return raised(i) > 0.0 ? 5 : 1; }
+    float legDistance(vec3 p, int i) {
+        int n = legPieces(i);
+        float d = 1e3;
+        for (int k = 0; k < n; k++) {
+            float a = float(k) / float(n), b = float(k + 1) / float(n);
+            d = min(d, rod(p, legPoint(i, a), legPoint(i, b), mix(0.115, 0.10, a), mix(0.115, 0.10, b)));
+        }
+        float r = raised(i);
+        return r > 0.0 ? melt(d, length(p - u.feet[i].xyz) - mix(0.10, 0.128, r), 0.05) : d;
+    }
     float torsoDistance(vec3 p) {
         float d = ellipsoid(p - vec3(-0.12, 0.44, 0.0), vec3(0.47, 0.29, 0.29));
-        for (int i = 0; i < 4; i++) d = melt(d, rod(p, hip(i), u.feet[i].xyz, 0.115, 0.10), 0.07);
+        for (int i = 0; i < 4; i++) d = melt(d, legDistance(p, i), 0.07);
         return d;
     }
     float tailDistance(vec3 p) {
@@ -223,9 +244,12 @@ struct Paint { vec3 color; float gloss; };
         Leg found = Leg(0.0, 0.0, 0, p);
         float best = 1e3;
         for (int i = 0; i < 4; i++) {
-            vec3 d = u.feet[i].xyz - hip(i), q = p - hip(i);
-            float h = saturate(dot(q, d) / dot(d, d)), r = length(q - d * h);
-            if (r < best) { best = r; found = Leg(0.0, h, i, q - d * h + vec3(float(i) * 2.3, -h * 0.34, 0.0)); }
+            int n = legPieces(i);
+            for (int k = 0; k < n; k++) {
+                vec3 a = legPoint(i, float(k) / float(n)), d = legPoint(i, float(k + 1) / float(n)) - a, q = p - a;
+                float h = saturate(dot(q, d) / dot(d, d)), r = length(q - d * h), along = (float(k) + h) / float(n);
+                if (r < best) { best = r; found = Leg(0.0, along, i, q - d * h + vec3(float(i) * 2.3, -along * 0.34, 0.0)); }
+            }
         }
         found.amount = ramp(0.02, 0.16, found.along) * ramp(0.19, 0.13, best);
         return found;
@@ -239,11 +263,17 @@ struct Paint { vec3 color; float gloss; };
         }
         return s;
     }
+    vec3 pawPad(vec3 c, vec3 p) {
+        vec3 toe = u.feet[0].xyz;
+        float pad = ramp(0.095, 0.070, length(p - toe - vec3(0.08, 0.06, 0.04)));
+        return mix(c, vec3(1.0, 0.66, 0.70), pad * ramp(0.40, 0.55, toe.y));
+    }
     Paint paintMochi(vec3 p, int part) {
         const vec3 cream = vec3(1.0, 0.975, 0.94), orange = vec3(1.0, 0.70, 0.45), ink = vec3(0.25, 0.16, 0.17);
         Paint paint = Paint(cream, 0.0);
         if (part == torso) {
             paint.color = mix(paint.color, orange, ramp(1.03, 0.97, length((p - vec3(-0.30, 0.70, 0.05)) / vec3(0.30, 0.24, 0.26))));
+            paint.color = pawPad(paint.color, p);
         } else if (part == tail) {
             paint.color = mix(paint.color, orange, ramp(0.62, 0.66, alongTail(p)));
         } else {
@@ -403,6 +433,19 @@ struct Paint { vec3 color; float gloss; };
         }
         return paint;
     }
+    Paint paintMali(vec3 p, int part) {
+        const vec3 snow = vec3(1.0, 0.995, 0.985), pink = vec3(1.0, 0.68, 0.72), ink = vec3(0.20, 0.15, 0.18);
+        Paint paint = Paint(snow, 0.0);
+        if (part == torso) paint.color = pawPad(paint.color, p);
+        if (part != head) return paint;
+        vec3 h = toHead(p);
+        paint.color = mix(paint.color, pink, innerEar(h));
+        if (h.x > 0.02) {
+            vec3 iris = h.z > 0.0 ? vec3(0.36, 0.70, 1.0) : vec3(0.98, 0.72, 0.18);
+            simpleFace(paint, h, iris, ink, ink, vec3(0.95, 0.52, 0.60), vec3(1.0, 0.60, 0.66));
+        }
+        return paint;
+    }
     Paint paintFloater(vec3 p, int part) {
         const vec3 ink = vec3(0.24, 0.19, 0.27);
         vec3 h = toHead(p);
@@ -419,7 +462,7 @@ struct Paint { vec3 color; float gloss; };
     Paint paintCollar(vec3 p) {
         vec2 d = collarDistance(p);
         if (d.x < d.y) {
-            return Paint(character() == snow ? vec3(0.10, 0.21, 0.20) : character() == anya ? vec3(0.97, 0.46, 0.56) : vec3(0.30, 0.60, 0.80), 0.0);
+            return Paint(character() == snow ? vec3(0.10, 0.21, 0.20) : character() == anya ? vec3(0.97, 0.46, 0.56) : character() == mali ? vec3(0.88, 0.17, 0.22) : vec3(0.30, 0.60, 0.80), 0.0);
         }
         vec3 b = p - charmPosition();
         if (character() == snow) return Paint(mix(vec3(0.50, 0.66, 0.80), vec3(0.12, 0.16, 0.22), spot(b.zy - vec2(-0.030, 0.012), vec2(0.011))), 0.9);
@@ -433,6 +476,7 @@ struct Paint { vec3 color; float gloss; };
         case snow: return paintSnow(p, part);
         case anya: return paintAnya(p, part);
         case biscuit: return paintBiscuit(p, part);
+        case mali: return paintMali(p, part);
         default: return paintFloater(p, part);
         }
     }
@@ -442,6 +486,7 @@ struct Paint { vec3 color; float gloss; };
         case anya: return vec3(0.44, 0.30, 0.25); 
         case biscuit: return vec3(0.31, 0.20, 0.16);
         case puff: return vec3(0.35, 0.43, 0.61);
+        case mali: return vec3(0.40, 0.34, 0.42);
         case twinkle: return vec3(0.54, 0.34, 0.16);
         default: return vec3(0.35, 0.24, 0.23);
         }

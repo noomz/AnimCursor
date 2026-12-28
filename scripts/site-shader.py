@@ -6,6 +6,7 @@
 Run it after you change Sources/AnimCursorToys/ToyShader.swift. It covers the Metal
 that the shader uses today. If a new construct slips through, the browser console says so.
 """
+import json
 import re
 from pathlib import Path
 
@@ -13,13 +14,13 @@ root = Path(__file__).resolve().parent.parent
 metal = (root / "Sources/AnimCursorToys/ToyShader.swift").read_text().split('#"""')[1].split('"""#')[0]
 
 
-def constants(kind: str) -> str:
-    lines, following = "", 0
+def constants(kind: str) -> dict[str, int]:
+    values, following = {}, 0
     for entry in re.search(rf"enum {kind} {{(.*?)}}", metal)[1].strip(" ,\n").split(","):
         name, _, value = (part.strip() for part in entry.partition("="))
-        number = int(value or following)
-        lines, following = lines + f"const int {name} = {number};\n", number + 1
-    return lines
+        values[name] = int(value or following)
+        following = values[name] + 1
+    return values
 
 
 def between(start: str, end: str) -> str:
@@ -30,9 +31,10 @@ def floats(code: str) -> str:
     """GLSL does not turn 1 into 1.0 by itself. Indices, loop counters and part numbers stay whole."""
     code = re.sub(r"(?<![\w.])(\d+)(?![\w.])", r"\1.0", code)
     whole = lambda m: re.sub(r"(\d+)\.0\b", r"\1", m[0])
-    for keep in (r"\[[^\]]*\]", r"int i = \S+", r"\bi (?:<|>|%|==) [\d.]+(?: == [\d.]+)?", r"index > \S+"):
+    for keep in (r"\[[^\]]*\]", r"int i = \S+", r"\bi (?:<|>|%|==) [\d.]+(?: == [\d.]+)?", r"index > \S+", r"int k = \S+", r"\? 5\.0 : 1\.0", r"float\(k[^)]*\)"):
         code = re.sub(keep, whole, code)
-    return re.sub(r"\b(i|l\.index) (\* [\d.]+|\+ h\b)", r"float(\1) \2", code)
+    code = re.sub(r"/ n\b", "/ float(n)", code)
+    return re.sub(r"\b(i|k|l\.index) (\* [\d.]+|\+ h\b)", r"float(\1) \2", code)
 
 
 def translate(code: str) -> str:
@@ -70,12 +72,13 @@ vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
 // smoothstep, but also defined when it goes down from a to b, as the app's shader often does.
 float ramp(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 """
-toy = HEADER + "struct ToyUniforms { vec4 feet[4]; vec4 tail[10]; vec4 look, body, face, misc, view; };\nuniform ToyUniforms u;\n" + constants("Character") + constants("Part")
+toy = HEADER + "struct ToyUniforms { vec4 feet[4]; vec4 tail[10]; vec4 look, body, face, misc, view; };\nuniform ToyUniforms u;\n" 
+toy += "".join(f"const int {name} = {value};\n" for kind in ("Character", "Part") for name, value in constants(kind).items())
 toy += translate(between("// MARK: Shapes", "\n};\n\nfragment float4 toyFragment")) + "\nvoid main() { result = draw(uv); }\n"
 yarn = HEADER + "struct YarnUniforms { mat3 orientation; float softness, pixel; };\nuniform YarnUniforms u;\nvoid main() {"
 yarn += translate(between("constant YarnUniforms &u [[buffer(0)]]) {", "\n}\n")).replace("in.uv", "uv").replace("return ", "result = ") + "\n}\n"
 
 out = root / "site/toys/shader.js"
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(f"// Generated from Sources/AnimCursorToys/ToyShader.swift by scripts/site-shader.py. Do not edit.\nexport const toyShader = `{toy}`;\nexport const yarnShader = `{yarn}`;\n")
+out.write_text(f"// Generated from Sources/AnimCursorToys/ToyShader.swift by scripts/site-shader.py. Do not edit.\n/** The number that the shader knows each character by. */\nexport const characters = {json.dumps(constants("Character"))};\nexport const toyShader = `{toy}`;\nexport const yarnShader = `{yarn}`;\n")
 print(f"wrote {out.relative_to(root)}")
