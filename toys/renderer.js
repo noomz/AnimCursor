@@ -55,7 +55,7 @@ export class Renderer {
     put(15, pose.yaw, pose.bank, pose.squash, pose.low);
     put(16, pose.pitch, pose.blink, pose.spin, pose.eyes);
     put(17, ...pose.nod, characters[name], isSoft ? 1 : 0);
-    put(18, HALF_WIDTH, (2 * HALF_WIDTH) / side);
+    put(18, HALF_WIDTH, (2 * HALF_WIDTH) / side, ...pose.glance);
     this.#draw(context, this.#toy, side, x, y, (gl, at) => {
       gl.uniform4fv(at("feet"), data.subarray(0, 16));
       gl.uniform4fv(at("tail"), data.subarray(16, 56));

@@ -147,6 +147,38 @@ button:hover { background: #dcebf4; }
 .yarn button { align-self: flex-start; margin-top: 1.2rem; }
 .ball { position: absolute; right: -1.5rem; bottom: -2.5rem; width: 15.5rem; pointer-events: none; }
 
+/* They sit on the edge of a sheet of lined paper and read along. */
+.full { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 2.2fr; gap: 1rem 2.5rem; min-height: 0; padding-bottom: 1.9rem; }
+.readers { display: flex; justify-content: space-evenly; }
+.readers .toy { flex: 0 1 12.5rem; min-width: 0; margin: 0 0 -0.9rem; }
+.note {
+  --line: 2.4rem;
+  position: relative;
+  z-index: 6; /* The one that follows you walks behind the paper, so it never hides the text. */
+  display: grid;
+  border-radius: 0.6rem;
+  background: linear-gradient(#0000 calc(var(--line) - 2px), #b4dcf6 0) 0 0.8rem / 100% var(--line) #fff;
+  box-shadow: 0 5px 0 #d9b85c;
+}
+#mirror, #note {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: calc(3 * var(--line) + 1.6rem);
+  padding: 0.8rem 1.4rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: 700 1.5rem/var(--line) Nunito, ui-rounded, system-ui, sans-serif;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+#mirror { visibility: hidden; }
+#note { width: 100%; height: 100%; resize: none; overflow: hidden; caret-color: var(--yarn); }
+#note::placeholder { color: #55707f; opacity: 1; }
+.note + p { margin-top: 0.8rem; font-size: 1rem; }
+
 /* The toy shelf */
 .room { background-color: var(--pink); }
 .room::before, .craft::before {
@@ -226,11 +258,14 @@ footer a { display: inline-block; margin-right: 1.25rem; padding-block: 0.4rem; 
 @media (max-width: 64rem) {
   .quilt { grid-template-columns: repeat(2, 1fr); }
   .shelf { grid-template-columns: repeat(4, 1fr); }
+  .full { grid-template-columns: 1fr; }
 }
 @media (max-width: 40rem) {
   .quilt { grid-template-columns: 1fr; }
   .wide { grid-column: auto; }
   .patch { min-height: 20rem; }
+  .full { min-height: 0; }
+  .readers .toy:nth-child(n + 3) { display: none; }
   .yarn { min-height: 23rem; }
   .ball { width: 10rem; }
   .shelf { grid-template-columns: repeat(2, 1fr); }

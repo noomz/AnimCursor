@@ -20,9 +20,11 @@ export class Walker {
   yaw = 0.8; turnRate = 0; headYaw = 0; headPitch = 0;
   phase = 0; stride = 0; speed = 0; beat = 0; blink = 0;
   blend = { drag: 0, knead: 0, wave: 0, sleep: 0, dizzy: 0 };
+  /** Where the gaze is: yaw like the body's, then pitch. Only means something while `attention` is above 0. */
+  aim = [0, 0]; attention = 0;
   time = between(0, 9);
   batCooldown = 0; swatIn = null;
-  #pat = null; #stillFor = 0; #nextBlink = this.time + 2;
+  #pat = null; #stillFor = 0; #hadGaze = false; #nextBlink = this.time + 2;
 
   constructor(x, y, rope = 92) { Object.assign(this, { x, y, rope }); }
 
@@ -40,8 +42,8 @@ export class Walker {
   /** Stays in place on the screen when the size of a desk unit changes. */
   rescale(factor) { [this.x, this.y] = [this.x * factor, this.y * factor]; }
 
-  /** `stays` keeps the feet where they are and the eyes on the target. */
-  step(target, { avoiding = [], gesture = null, bounds, stays = false }, dt) {
+  /** `stays` keeps the feet where they are and the eyes on the target. `gaze` is something else to look at. */
+  step(target, { avoiding = [], gesture = null, gaze = null, bounds, stays = false }, dt) {
     this.time += dt;
     this.beat += dt * 9;
     const { blend } = this;
@@ -55,7 +57,8 @@ export class Walker {
       this.#move(spot(this, { target: isRooted ? null : target, rope: mix(this.rope, 66, blend.drag), lift,
         avoiding: gesture === "drag" ? [] : avoiding, bounds, prefersLeft: cos(this.yaw) > 0 }), dt);
     }
-    this.#turn(dx, dy, gesture, dt);
+    this.#turn(dx, dy, gaze, gesture, dt);
+    this.#attend(gaze, dt);
     if (this.#pat !== null) this.#pat = this.#pat + dt / 0.42 > 1 ? null : this.#pat + dt / 0.42;
     const sinceBlink = this.time - this.#nextBlink;
     this.blink = sinceBlink >= 0 && sinceBlink < 0.16 ? sin((sinceBlink / 0.16) * PI) : 0;
@@ -77,10 +80,10 @@ export class Walker {
     this.#stillFor = this.speed > 12 ? 0 : this.#stillFor + dt;
   }
 
-  #turn(dx, dy, gesture, dt) {
+  #turn(dx, dy, gaze, gesture, dt) {
     const isStanding = this.#stillFor > 0.5 && gesture !== "drag";
     // Straight above or below is on neither side, so the body keeps the side it has.
-    const side = abs(dx) > 40 ? dx : cos(this.yaw);
+    const sideways = gaze ? gaze.x - this.x : dx, side = abs(sideways) > 40 ? sideways : cos(this.yaw);
     let goal = atan2(dy * 1.25, dx);
     let look = goal, pitch = -dy / 420;
     if (isStanding) {
@@ -94,9 +97,23 @@ export class Walker {
     if (abs(error) > 2 && sin(this.yaw) > -0.6 && sin(this.yaw + error / 2) < 0) error -= (error > 0 ? 1 : -1) * 2 * PI;
     this.turnRate += (error * 60 - this.turnRate * 13) * dt;
     this.yaw += this.turnRate * dt;
+    if (gaze) return;
     const headYaw = clamp(wrapped(look - this.yaw), -0.85, 0.85) * (1 - this.blend.wave);
     this.headYaw += (headYaw - this.headYaw) * min(1, dt * 12);
     this.headPitch += (clamp(pitch, -0.25, 0.3) - this.headPitch) * min(1, dt * 8);
+  }
+
+  /** The head turns half of the way to the gaze and the eyes do the rest, so the face stays in sight. */
+  #attend(gaze, dt) {
+    const isNew = !this.#hadGaze;
+    this.#hadGaze = gaze !== null;
+    this.attention += ((gaze ? 1 : 0) - this.attention) * min(1, dt * 14);
+    if (!gaze) return;
+    const dx = gaze.x - this.x, up = this.y - EYE_LEVEL - gaze.y;
+    const goal = [atan2(GAZE_DEPTH, dx), atan2(up, hypot(dx, GAZE_DEPTH))], ease = isNew ? 1 : min(1, dt * 20);
+    this.aim = this.aim.map((angle, i) => mix(angle, goal[i], ease));
+    this.headYaw += (clamp(0.55 * wrapped(this.aim[0] - this.yaw), -0.85, 0.85) - this.headYaw) * min(1, dt * 12);
+    this.headPitch += (clamp(this.aim[1], -0.25, 0.3) - this.headPitch) * min(1, dt * 8);
   }
 }
 
@@ -138,8 +155,12 @@ export function poseOf(w, toy) {
     yaw: w.yaw, bank: 0, squash: 1, low: 0, pitch: 0, blink: w.blink, spin: t * 1.6, look: [0, 0, 0], nod: [0, 0], feet: [], tail: [],
     eyes: b.sleep > 0.5 ? 2 : b.dizzy > 0.4 ? 4 : b.drag > 0.5 ? 3 : b.knead > 0.5 || b.wave > 0.5 ? 1 : 0,
   };
-  if (shape === "cat" || shape === "dog") poseLegs(pose, w, shape === "dog");
+  const hasLegs = shape === "cat" || shape === "dog";
+  if (hasLegs) poseLegs(pose, w, shape === "dog");
   else poseFloating(pose, w, shape === "cloud");
+  // Whatever the face does not cover is left to the eyes. Flat bodies cannot nod.
+  const [turn, nod] = hasLegs ? pose.look : [0, 0];
+  pose.glance = [wrapped(w.aim[0] - pose.yaw - turn), w.aim[1] - nod].map((left) => w.attention * clamp(left / 0.5, -1, 1));
   return pose;
 }
 
@@ -219,11 +240,11 @@ export class Behavior {
   constructor(sleepAfter) { this.sleepAfter = sleepAfter; }
 
   update(now) {
-    const { time, x, y, isDown, clicked, rightClicked, scrolled } = now, previous = this.#previous;
+    const { time, x, y, isDown, clicked, rightClicked, scrolled, typed } = now, previous = this.#previous;
     this.#previous = now;
     if (!previous) { this.#lastActivity = time; return; }
     const dx = x - previous.x;
-    if (dx || y !== previous.y || isDown || clicked || rightClicked || scrolled) this.#lastActivity = time;
+    if (dx || y !== previous.y || isDown || clicked || rightClicked || scrolled || typed) this.#lastActivity = time;
     if (scrolled) this.#scrolledAt = time;
     if (rightClicked) this.#wavedAt = time;
     if (clicked) [this.#clickedAt, this.#clickPosition] = [time, { x, y }];

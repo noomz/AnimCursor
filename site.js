@@ -8,6 +8,9 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Where the hand is, in CSS pixels of the window. Null until it moves. */
 let pointer = null;
+/** Where the text cursor is while someone types in the note, in the same pixels. */
+let caret = null;
+let typedAt = -Infinity;
 let isSoft = true;
 /** Drops when the computer cannot keep up. */
 let quality = 1;
@@ -64,7 +67,7 @@ function prepare(canvas, width, height) {
 
 /** What each figure on the page does. A function gets the figure, the time and the time step. */
 const acts = {
-  watch: (figure, now, dt) => figure.walker.step(figure.towardPointer(), { stays: true }, dt),
+  watch: (figure, now, dt) => figure.walker.step(figure.towardPointer(), { stays: true, gaze: caret && figure.toward(caret) }, dt),
   sleep(figure, now, dt) {
     const target = figure.towardPointer(), isNear = pointer && Math.hypot(target.x, target.y + 40) < 95;
     figure.walker.step(target, { stays: true, gesture: isNear ? null : "sleep" }, dt);
@@ -108,10 +111,11 @@ class Figure {
     for (let i = 0; i < 240; i++) this.walker.step({ x: 40, y: 20 }, { stays: true, gesture: box.dataset.act === "sleep" ? "sleep" : null }, 1 / 120);
   }
 
-  towardPointer() {
-    if (!pointer) return { x: 40, y: 20 };
+  towardPointer() { return pointer ? this.toward(pointer) : { x: 40, y: 20 }; }
+
+  toward({ x, y }) {
     const { left, width, bottom, height } = this.area, unit = height / Figure.height;
-    return { x: (pointer.x - left - width / 2) / unit, y: (pointer.y - bottom) / unit + Figure.footing };
+    return { x: (x - left - width / 2) / unit, y: (y - bottom) / unit + Figure.footing };
   }
 
   draw(now) {
@@ -138,7 +142,7 @@ class Companion {
   toy = "mochi";
   yarn = null;
   behavior = new Behavior(9);
-  hand = { isDown: false, clicked: false, rightClicked: false, scrolled: false };
+  hand = { isDown: false, clicked: false, rightClicked: false, scrolled: false, typed: false };
   greetsUntil = 0;
 
   unit = Companion.unit;
@@ -181,7 +185,7 @@ class Companion {
     if (!this.lastPointer) behavior.update({ time: now - dt, x: pointer.x, y: pointer.y });
     behavior.update({ time: now, x: pointer.x, y: pointer.y, ...hand });
     if (hand.clicked) walker.startPat();
-    hand.clicked = hand.rightClicked = hand.scrolled = false;
+    hand.clicked = hand.rightClicked = hand.scrolled = hand.typed = false;
 
     if (this.yarn) {
       const { yarn, lastPointer: from } = this, { center } = yarn;
@@ -196,8 +200,10 @@ class Companion {
     if (now < this.greetsUntil) gesture = "wave";
     const isPlaying = yarn && [null, "press", "sleep"].includes(gesture);
     if (isPlaying) play(walker, yarn, dt);
+    // Yarn and every held mood come before the text cursor.
+    const gaze = caret && !isPlaying && [null, "press"].includes(gesture) ? { x: caret.x / unit, y: caret.y / unit } : null;
     const avoiding = [at, ...(yarn ? [{ x: yarn.x, y: yarn.y - Yarn.radius }] : [])];
-    walker.step(isPlaying ? { x: yarn.x, y: yarn.y - 30 } : at, { avoiding, gesture: isPlaying ? null : gesture, bounds: room }, dt);
+    walker.step(isPlaying ? { x: yarn.x, y: yarn.y - 30 } : at, { avoiding, gaze, gesture: isPlaying ? null : gesture, bounds: room }, dt);
   }
 
   draw() {
@@ -231,6 +237,18 @@ class Companion {
   }
 }
 
+const note = find("#note"), mirror = find("#mirror"), mark = document.createElement("i");
+
+/** Finds the text cursor in the note. The mirror behind it holds the same text in the same place, with a mark to measure. */
+function findCaret() {
+  const { value, selectionStart, selectionEnd, selectionDirection } = note;
+  const at = selectionDirection === "backward" ? selectionStart : selectionEnd;
+  // The last space gives an empty last line its height.
+  mirror.replaceChildren(value.slice(0, at), mark, value.slice(at) + " ");
+  const { left, top, bottom } = mark.getBoundingClientRect();
+  return { x: left, y: (top + bottom) / 2 };
+}
+
 const figures = [...document.querySelectorAll(".toy")].map((box) => new Figure(box));
 const byBox = new Map(figures.map((figure) => [figure.box, figure]));
 const companion = new Companion();
@@ -243,6 +261,7 @@ const watcher = new IntersectionObserver((entries) => {
 function tick() {
   const now = seconds(), gap = now - last, dt = Math.min(Math.max(gap, 0.001), 0.05);
   last = now;
+  caret = now - typedAt < 2 ? findCaret() : null;
   companion.step(now, dt);
   companion.draw();
   // Half of the figures in each frame. They move less than the companion, so 30 a second is enough.
@@ -306,6 +325,12 @@ find("#shelf").addEventListener("click", ({ target }) => {
   pointer ??= { x: innerWidth / 2, y: innerHeight / 2 };
   companion.greetsUntil = seconds() + 1.6;
   setPaused(false);
+});
+
+for (const type of ["keydown", "input"]) note.addEventListener(type, () => {
+  typedAt = seconds();
+  companion.hand.typed = true;
+  if (isPaused) setPaused(false);
 });
 
 find("#looks").addEventListener("click", ({ target }) => {

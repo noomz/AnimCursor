@@ -102,6 +102,25 @@
           <button type="button" class="live" data-yarn>Throw it here</button>
           <svg class="ball" aria-hidden="true" viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" fill="#d94f5e"/><path d="M10 28Q40 8 70 28M6 42Q40 20 74 42M12 58Q40 36 70 56M24 9Q12 42 32 74M44 5Q30 42 52 73M60 11Q50 40 68 60" fill="none" stroke="#f08b93" stroke-width="3" stroke-linecap="round"/></svg>
         </li>
+        <li class="patch butter full">
+          <div>
+            <h3>You type</h3>
+            <p>It watches the text cursor. In the app, open <b>Settings &gt; General</b> and turn on <b>Wake up when I type</b>.</p>
+          </div>
+          <div>
+            <div class="readers">
+              <div class="toy" data-toy="snow" data-act="watch"><img src="images/snow-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+              <div class="toy" data-toy="biscuit" data-act="watch"><img src="images/biscuit-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+              <div class="toy" data-toy="moji" data-act="watch"><img src="images/moji-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+              <div class="toy" data-toy="twinkle" data-act="watch"><img src="images/twinkle-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+            </div>
+            <div class="note live">
+              <div id="mirror" aria-hidden="true"></div>
+              <textarea id="note" rows="1" maxlength="240" spellcheck="false" autocomplete="off" aria-label="Type here to see the characters watch the text cursor" placeholder="Type here and watch their eyes"></textarea>
+            </div>
+            <p class="live">What you type stays on this page.</p>
+          </div>
+        </li>
         </ul>
       </div>
     </section>
@@ -122,7 +141,7 @@
         <li>
           <button type="button" data-pick="mochi" aria-pressed="true" disabled>
             <span class="toy" data-toy="mochi" data-act="watch"><img src="images/mochi-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></span>
-            <span class="tag"><b>Mochi</b>Your first cat</span>
+            <span class="tag"><b>Mochi</b>Your starter cat</span>
           </button>
         </li>
         <li>
@@ -195,7 +214,7 @@
         <div class="answers">
         <div><h3>Will it cover what I click?</h3><p>No. The character steps aside so that it never sits on the point you click. A small dot marks the exact spot.</p></div>
         <div><h3>Can I keep my normal pointer?</h3><p>Yes. Open <b>Settings &gt; General</b> and choose <b>Walks beside the pointer</b>.</p></div>
-        <div><h3>Does it need special permissions?</h3><p>No. It works without Accessibility or Screen Recording access.</p></div>
+        <div><h3>Does it need special permissions?</h3><p>No. It works without Accessibility or Screen Recording access. One option, <b>Wake up when I type</b>, can use Accessibility to find the text cursor. It’s off by default, and it never reads your text.</p></div>
         <div><h3>Does it track me?</h3><p>No. There is no tracking and no account. The app goes online only to check for updates, and it asks you first.</p></div>
         <div><h3>Why isn’t it in the Mac App Store?</h3><p>AnimCursor uses a private macOS feature to hide the pointer while you use other apps. That keeps it out of the store. The app is signed and notarized by Apple.</p></div>
         <div><h3>What if something goes wrong?</h3><p>If AnimCursor quits or crashes, macOS shows your pointer again. If a future version of macOS stops AnimCursor from hiding the pointer, the character will walk beside it instead.</p></div>
@@ -206,7 +225,7 @@
     <section class="evening">
       <svg class="stars" aria-hidden="true" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice"><path d="M1236 58a62 62 0 1 0 62 88a52 52 0 0 1-62-88Z" fill="#ffe08f"/><g fill="#ffe08f"><path d="M120 76l4.2 9.8l9.8 4.2l-9.8 4.2l-4.2 9.8l-4.2 -9.8l-9.8 -4.2l9.8 -4.2Z"/><path d="M250 190l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M400 36l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M690 22l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M930 46l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M1110 28l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M1380 238l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M60 270l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M1180 290l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M330 318l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/></g></svg>
       <div class="wrap">
-        <h2>Mochi is ready when you are</h2>
+        <h2>Take a friend home</h2>
         <p class="lead">Download the <code>.dmg</code> file from GitHub, open it and drag AnimCursor to Applications. Open AnimCursor and look for the pointer icon in the menu bar. There’s no Dock icon.</p>
         <a class="button" href="https://github.com/noomz/AnimCursor/releases/latest">Download for Mac</a>
       </div>
