@@ -1,6 +1,6 @@
 // Generated from Sources/AnimCursorToys/ToyShader.swift by scripts/site-shader.py. Do not edit.
 /** The number that the shader knows each character by. */
-export const characters = {"mochi": 0, "snow": 1, "anya": 2, "biscuit": 3, "mali": 4, "puff": 5, "twinkle": 6};
+export const characters = {"mochi": 0, "snow": 1, "anya": 2, "biscuit": 3, "moji": 4, "puff": 5, "twinkle": 6};
 export const toyShader = `#version 300 es
 precision highp float;
 in vec2 uv;
@@ -15,7 +15,7 @@ const int mochi = 0;
 const int snow = 1;
 const int anya = 2;
 const int biscuit = 3;
-const int mali = 4;
+const int moji = 4;
 const int puff = 5;
 const int twinkle = 6;
 const int head = 1;
@@ -435,7 +435,7 @@ struct Paint { vec3 color; float gloss; };
         }
         return paint;
     }
-    Paint paintMali(vec3 p, int part) {
+    Paint paintMoji(vec3 p, int part) {
         const vec3 snow = vec3(1.0, 0.995, 0.985), pink = vec3(1.0, 0.68, 0.72), ink = vec3(0.20, 0.15, 0.18);
         Paint paint = Paint(snow, 0.0);
         if (part == torso) paint.color = pawPad(paint.color, p);
@@ -464,7 +464,7 @@ struct Paint { vec3 color; float gloss; };
     Paint paintCollar(vec3 p) {
         vec2 d = collarDistance(p);
         if (d.x < d.y) {
-            return Paint(character() == snow ? vec3(0.10, 0.21, 0.20) : character() == anya ? vec3(0.97, 0.46, 0.56) : character() == mali ? vec3(0.88, 0.17, 0.22) : vec3(0.30, 0.60, 0.80), 0.0);
+            return Paint(character() == snow ? vec3(0.10, 0.21, 0.20) : character() == anya ? vec3(0.97, 0.46, 0.56) : character() == moji ? vec3(0.88, 0.17, 0.22) : vec3(0.30, 0.60, 0.80), 0.0);
         }
         vec3 b = p - charmPosition();
         if (character() == snow) return Paint(mix(vec3(0.50, 0.66, 0.80), vec3(0.12, 0.16, 0.22), spot(b.zy - vec2(-0.030, 0.012), vec2(0.011))), 0.9);
@@ -478,7 +478,7 @@ struct Paint { vec3 color; float gloss; };
         case snow: return paintSnow(p, part);
         case anya: return paintAnya(p, part);
         case biscuit: return paintBiscuit(p, part);
-        case mali: return paintMali(p, part);
+        case moji: return paintMoji(p, part);
         default: return paintFloater(p, part);
         }
     }
@@ -488,7 +488,7 @@ struct Paint { vec3 color; float gloss; };
         case anya: return vec3(0.44, 0.30, 0.25); 
         case biscuit: return vec3(0.31, 0.20, 0.16);
         case puff: return vec3(0.35, 0.43, 0.61);
-        case mali: return vec3(0.40, 0.34, 0.42);
+        case moji: return vec3(0.40, 0.34, 0.42);
         case twinkle: return vec3(0.54, 0.34, 0.16);
         default: return vec3(0.35, 0.24, 0.23);
         }

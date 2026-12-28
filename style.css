@@ -166,7 +166,6 @@ button:hover { background: #dcebf4; }
 .shelf .toy { z-index: 1; display: block; pointer-events: none; margin: 0 -0.8rem -1.1rem; transition: translate 0.18s; }
 .shelf button:enabled:hover .toy { translate: 0 -0.6rem; }
 .shelf .tag { position: relative; display: block; padding: 1.9rem 0.4rem 0; font-weight: 600; font-size: 1rem; line-height: 1.35; }
-.soon { display: block; width: fit-content; margin: 0.35rem auto 0; padding: 0.1rem 0.7rem; border-radius: 99px; background: var(--butter); font-size: 0.9rem; font-weight: 700; }
 .shelf .tag b { display: block; font-size: 1.35rem; }
 .shelf .tag::before { content: ""; position: absolute; inset: -0.5rem 0 auto; height: 1.6rem; background: #c98a5b; border-bottom: 0.45rem solid #a5683d; }
 .is-live .shelf button[aria-pressed="true"] b { width: fit-content; margin-inline: auto; padding: 0 0.8rem; border-radius: 99px; background: var(--ink); color: var(--paper); }
