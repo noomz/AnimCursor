@@ -17,13 +17,14 @@ public struct PawTrail: Sendable {
     public mutating func follow(_ walker: Walker) -> Print? {
         let step = Int(walker.phase * 2), here = CGPoint(x: walker.x, y: walker.y)
         guard step != steps else { return nil }
-        let isFirst = steps == nil, dx = here.x - last.x, dy = here.y - last.y
+        let isFirst = steps == nil, dx = Double(here.x - last.x), dy = Double(here.y - last.y)
         steps = step
         last = here
         guard !isFirst, hypot(dx, dy) > 1 else { return nil }
         let angle = atan2(dy, dx), side = step % 2 == 0 ? 10.0 : -10.0
         // Well behind the body, or the character would hide the new print.
-        return Print(position: CGPoint(x: here.x - cos(angle) * 58 - sin(angle) * side,
-                                       y: here.y - sin(angle) * 58 + cos(angle) * side), angle: angle)
+        let x = walker.x - cos(angle) * 58 - sin(angle) * side
+        let y = walker.y - sin(angle) * 58 + cos(angle) * side
+        return Print(position: CGPoint(x: x, y: y), angle: angle)
     }
 }
