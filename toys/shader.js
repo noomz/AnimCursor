@@ -73,6 +73,7 @@ struct Paint { vec3 color; float gloss; };
         vec2 a = vec2(abs(h.z) - 0.20, h.y);
         return isCartoon() ? (a - vec2(0.030, 0.012)) / 1.45 : a;
     }
+    vec2 glance(vec3 h) { return vec2(u.view.z * sign(h.z), u.view.w * (1.0 - blink())); }
     vec3 toHead(vec3 p) {
         if (floats()) return p - vec3(0.0, character() == puff ? 0.60 : 0.72, 0.0);
         p -= vec3(0.34 + u.misc.x, 0.70 + u.misc.y, 0.0);
@@ -205,6 +206,7 @@ struct Paint { vec3 color; float gloss; };
     }
     void buttonEyes(inout Paint paint, vec3 h, vec3 ink) {
         if (!isAwake()) { paint.color = closedEyes(paint.color, h, ink); return; }
+        h.zy -= u.view.zw * vec2(0.035, 0.030); 
         float k = spot(toEye(h), vec2(0.080, 0.112 * (1.0 - blink())));
         paint.color = sparkle(mix(paint.color, ink, k), h);
         paint.gloss = k;
@@ -216,12 +218,12 @@ struct Paint { vec3 color; float gloss; };
         vec3 c = mix(paint.color, ink, k);
         if (isCartoon()) {
             c = mix(c, iris, spot(a, vec2(0.078, 0.104 * open)));
-            paint.color = sparkle(mix(c, ink, spot(a - vec2(0.0, 0.010 * open), vec2(0.056, 0.080 * open))), h);
+            paint.color = sparkle(mix(c, ink, spot(a - glance(h) * vec2(0.024, 0.026) - vec2(0.0, 0.010 * open), vec2(0.056, 0.080 * open))), h);
             return;
         }
         c = mix(c, iris, spot(a + vec2(0.0, 0.006), vec2(0.073, 0.096 * open)));
         c = mix(c, iris * 1.22, 0.6 * spot(a + vec2(0.0, 0.048 * open), vec2(0.050, 0.040 * open)));
-        c = mix(c, ink, spot(a - vec2(0.0, 0.004), vec2(0.043, 0.074 * open)));
+        c = mix(c, ink, spot(a - glance(h) * vec2(0.028, 0.024) - vec2(0.0, 0.004), vec2(0.043, 0.074 * open)));
         paint.color = sparkle(c, h);
         paint.gloss = k;
     }
