@@ -28,9 +28,9 @@ CI runs `swift test` and `scripts/build-app.sh` on macOS 15.
 
 | Folder | Contents | Rule |
 |---|---|---|
-| `Sources/AnimCursorCore` | `Behavior`, `Scene`, `Walker`, `Yarn`, `Pose`, `Flourish`, `Pack` | No drawing and no system events. |
+| `Sources/AnimCursorCore` | `Behavior`, `Scene`, `Walker`, `Yarn`, `Pose`, `Flourish`, `PawTrail`, `Pack` | No drawing and no system events. |
 | `Sources/AnimCursorToys` | `Toy`, `ToyRenderer`, `ToyShader` | Depends on Core. Metal drawing only. |
-| `Sources/AnimCursor` | `Overlay`, `Cast`, `SpriteSheet`, `CharacterLibrary`, `SystemPointer`, settings, menu | The app. Depends on both. |
+| `Sources/AnimCursor` | `Overlay`, `Cast`, `SpriteSheet`, `CharacterLibrary`, `SystemPointer`, `PawPrints`, settings, menu | The app. Depends on both. |
 | `Sources/animcursor-art` | Command-line tool that draws pictures | Uses the same renderer as the app. |
 
 ### What happens in each frame
@@ -38,7 +38,7 @@ CI runs `swift test` and `scripts/build-app.sh` on macOS 15.
 1. `Overlay.tick` reads the pointer and builds a `PointerSample`.
 2. `Behavior.update` sets `Behavior.gesture`. The first match wins: drag, dizzy, wave, press, scroll, sleep. Otherwise it is `nil`. It is never `idle` or `walk`.
 3. `Scene.update` moves each `Walker` (the lead and the optional friend) and the yarn.
-4. For sprites only, `Overlay.mood(of:isLead:)` picks the `Mood` to show. Built-in characters skip this step: `Pose` reads the walker's blended gestures and reach. A pat shows `press`, even during a drag. Otherwise the gesture wins, with three exceptions: `press` itself, `sleep` while there is yarn, and `drag` for the friend. If no gesture applies, a speed above 12 desk units per second is `walk`, and anything slower is `idle`.
+4. For sprites only, `Overlay.mood(of:isLead:)` picks the `Mood` to show. Built-in characters skip this step: `Pose` reads the walker's blended gestures and reach. Only built-in cats wash their faces, after 5 seconds of rest. Washing is not a `Mood`. A pat shows `press`, even during a drag. Otherwise the gesture wins, with three exceptions: `press` itself, `sleep` while there is yarn, and `drag` for the friend. If no gesture applies, a speed above 12 desk units per second is `walk`, and anything slower is `idle`.
 5. A `Performer` draws. `ToyPerformer` turns the `Walker` into a `Pose` and renders it to a `CAMetalLayer`. `SpritePerformer` picks a cell from a `SpriteSheet`, adds a `Flourish`, and moves a `CALayer`.
 
 ### Coordinates
@@ -52,7 +52,7 @@ CI runs `swift test` and `scripts/build-app.sh` on macOS 15.
 ### What the tests check
 
 - Movement: characters settle, and then stay off the click point. The lead stays on the screen, passes the viewer when it reverses, and does not move sideways during `sleep`, `wave` and `dizzy`.
-- Built-in characters: each one draws at rest and in `wave`, `drag` and `sleep`, in both looks. In a 160 × 160 picture it needs more than 1500 opaque pixels and must not touch the top, left or right edge. These tests are skipped without Metal.
+- Built-in characters: each one draws at rest and in `wave`, `drag` and `sleep`, in both looks. Cats also draw while they wash their faces. In a 160 × 160 picture it needs more than 1500 opaque pixels and must not touch the top, left or right edge. The washing test checks only the edges. These tests are skipped without Metal.
 - Packs: bad `pack.json` files fail with a useful message. The files in `Examples` exist. No test decodes a sprite image.
 
 The shader is a string that Metal compiles at run time. `swift build` does not find shader errors. `swift test` does, on a machine with Metal.
