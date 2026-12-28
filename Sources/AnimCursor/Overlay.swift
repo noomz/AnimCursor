@@ -15,6 +15,7 @@ final class Overlay: NSObject {
         var size: Double
         var replacesPointer: Bool
         var showsDot: Bool
+        var leavesPawPrints: Bool
     }
 
     /// Height of a character in desk units.
@@ -31,6 +32,8 @@ final class Overlay: NSObject {
     private var friend: (any Performer)?
     private var doodles = [Doodles(), Doodles()]
     private let yarnLayer: CAMetalLayer
+    private let paws = PawPrints()
+    private var trails = [PawTrail(), PawTrail()]
     private let threadLine = CAShapeLayer()
     private let threadEdge = CAShapeLayer()
     private let dot = CAShapeLayer()
@@ -78,6 +81,8 @@ final class Overlay: NSObject {
             line.zPosition = -1
             stage.addSublayer(line)
         }
+        paws.layer.zPosition = -2
+        stage.addSublayer(paws.layer)
         stage.addSublayer(yarnLayer)
         stage.addSublayer(self.lead.layer)
         if let layer = self.friend?.layer { stage.addSublayer(layer) }
@@ -156,6 +161,8 @@ final class Overlay: NSObject {
         link = nil
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
+        paws.clear()
+        trails = [PawTrail(), PawTrail()]
         panel.orderOut(nil)
         pointer.show()
     }
@@ -208,6 +215,7 @@ final class Overlay: NSObject {
     private func moveToScreen(containing point: CGPoint) {
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(point, $0.frame, false) }), panel.frame != screen.frame else { return }
         panel.setFrame(screen.frame, display: false)
+        paws.clear()
     }
 
     // MARK: Each frame
@@ -250,6 +258,10 @@ final class Overlay: NSObject {
             performer.perform(walker, mood: mood(of: walker, isLead: i == 0), feet: feet, unit: unit, look: style.look, scale: scale, redraw: redraw)
             performer.layer.zPosition = depth(walker.y)
             doodles[i].update(walker, feet: feet, unit: unit, scale: scale)
+            // Follow every frame, so the next print is never measured from an old place.
+            if let print = trails[i].follow(walker), style.leavesPawPrints, performer.hasPaws, behavior.gesture != .drag {
+                paws.stamp(at: stagePoint(print.position), angle: -print.angle, unit: unit, scale: scale)
+            }
         }
         doodles[1].layer.isHidden = cast.count < 2
         drawYarn(scale: scale, redraw: redraw)
@@ -292,7 +304,11 @@ final class Overlay: NSObject {
     private var hidesPointer: Bool { style.replacesPointer && pointer.isSupported }
 
     private func applyStyle(old: Style?) {
-        if let old, old.size != style.size { scene.rescale(by: old.size / style.size) }
+        if let old, old.size != style.size {
+            scene.rescale(by: old.size / style.size)
+            paws.clear()
+            trails = [PawTrail(), PawTrail()]
+        }
         dot.isHidden = !(hidesPointer && style.showsDot)
         if !hidesPointer { pointer.show() }
         let isSoft = style.look == .softToy

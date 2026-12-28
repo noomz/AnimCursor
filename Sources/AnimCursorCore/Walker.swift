@@ -8,6 +8,8 @@ public struct Walker: Sendable {
     /// How far each held mood has blended in, from 0 to 1, so moods melt into each other.
     public struct Blend: Sendable {
         public var drag = 0.0, knead = 0.0, wave = 0.0, sleep = 0.0, dizzy = 0.0
+        /// Washing the face, after standing still for a while.
+        public var wash = 0.0
     }
 
     public internal(set) var x: Double
@@ -70,6 +72,9 @@ public struct Walker: Sendable {
                           avoiding: gesture == .drag ? [] : avoiding, neighbor: neighbor, bounds: bounds, prefersLeft: cos(yaw) > 0)
         move(to: rules.spot(from: CGPoint(x: x, y: y)), dt: dt)
         turn(dx: dx, dy: dy, gesture: gesture, dt: dt)
+        // A wash starts after a short rest and comes back now and then.
+        let rest = stillFor - 5
+        ease(&blend.wash, gesture == nil && pat == nil && rest > 0 && rest.truncatingRemainder(dividingBy: 14) < 4, 5)
 
         if let p = pat { pat = p + dt / 0.42 > 1 ? nil : p + dt / 0.42 }
         let sinceBlink = time - nextBlink

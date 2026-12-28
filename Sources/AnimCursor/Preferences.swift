@@ -16,6 +16,7 @@ final class Preferences: ObservableObject {
     @Published var size: Double { didSet { store.set(size, forKey: "size") } }
     @Published var replacesPointer: Bool { didSet { store.set(replacesPointer, forKey: "replacesPointer") } }
     @Published var showsDot: Bool { didSet { store.set(showsDot, forKey: "showsDot") } }
+    @Published var leavesPawPrints: Bool { didSet { store.set(leavesPawPrints, forKey: "leavesPawPrints") } }
     /// Seconds without activity.
     @Published var sleepAfter: Double { didSet { store.set(sleepAfter, forKey: "sleepAfter") } }
     @Published var isPaused = false
@@ -30,6 +31,7 @@ final class Preferences: ObservableObject {
         size = min(max(store.double(forKey: "size"), Self.sizes.lowerBound), Self.sizes.upperBound)
         replacesPointer = store.bool(forKey: "replacesPointer")
         showsDot = store.bool(forKey: "showsDot")
+        leavesPawPrints = store.bool(forKey: "leavesPawPrints")
         sleepAfter = max(5, store.double(forKey: "sleepAfter"))
     }
 }

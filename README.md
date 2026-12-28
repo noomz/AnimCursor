@@ -2,11 +2,12 @@
 
 Turn your Mac's pointer into a small animated friend. It walks where you point, waves when you right-click and naps when you stop.
 
-![Mochi, Snow, Anya, Biscuit, Puff and Twinkle in both looks](docs/characters.png)
+![Mochi, Snow, Anya, Biscuit, Mali, Puff and Twinkle in both looks](docs/characters.png)
 
 - **Really 3D.** Characters turn, look around and walk toward you or away from you.
 - **Two looks.** Choose Soft toy or Cartoon.
 - **Bring a friend.** Two characters can walk together.
+- **Paw prints.** Turn on **Settings > General > Leave paw prints** and cats and dogs leave a fading trail.
 - **Use your own art.** Drop in a PNG or a GIF, and the app makes it move.
 - **Stays out of your way.** Characters step aside so that they never sit on the point you click.
 - **Free and open source.** No account and no tracking. The only network use is the update check, and the app asks first.
@@ -41,6 +42,7 @@ open build/AnimCursor.app
 | Hold and drag | Hold on to the pointer |
 | Scroll | Knead |
 | Shake the pointer | Get dizzy |
+| Stop for a moment | Cats wash their face |
 | Stop for a while | Fall asleep |
 
 To play, choose **Throw Yarn Ball** from the menu bar icon. You can knock the ball along with the pointer.
@@ -49,7 +51,7 @@ By default, the character replaces the pointer, and a dot marks the exact point 
 
 ## The characters
 
-Mochi, Biscuit the dog, Puff the cloud and Twinkle the star are made up. Snow and Anya are real cats.
+Mochi, Biscuit the dog, Puff the cloud and Twinkle the star are made up. Snow and Anya are real cats. Mali is a Khao Manee, a white Thai cat with one blue eye and one amber eye.
 
 ## Use your own character
 
