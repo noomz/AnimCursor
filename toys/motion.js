@@ -29,6 +29,13 @@ export class Walker {
   get reach() { return this.#pat === null ? 0 : sin(PI * this.#pat); }
   startPat() { this.#pat = 0; }
 
+  /** After the window shrinks. */
+  keepInside(bounds) {
+    const room = roomIn(bounds);
+    this.x = clamp(this.x, room.left, room.right);
+    this.y = clamp(this.y, room.top, room.bottom);
+  }
+
   /** Stays in place on the screen when the size of a desk unit changes. */
   rescale(factor) { [this.x, this.y] = [this.x * factor, this.y * factor]; }
 
@@ -92,10 +99,13 @@ export class Walker {
   }
 }
 
+/** Where the feet can be with the whole body in sight. */
+const roomIn = ({ left, right, top, bottom }) => ({ left: left + 50, right: right - 50, top: top + 100, bottom: bottom - 4 });
+
 /** Where a character may stand. Moves the point as little as each rule needs, until nothing changes. */
 function spot(start, { target, rope, lift, avoiding, bounds, prefersLeft }) {
   const wide = 78, tall = 84;
-  const room = { left: bounds.left + 50, right: bounds.right - 50, top: bounds.top + 100, bottom: bounds.bottom - 4 };
+  const room = roomIn(bounds);
   const offset = (point, at) => [(point.x - at.x) / wide, (point.y - (at.y - 58)) / tall];
   const covers = (point, at) => hypot(...offset(point, at)) < 0.995;
   const at = { x: start.x, y: start.y };
