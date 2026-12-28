@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 //
 //   swift run animcursor-art all                  the icon, the README picture and the example pack
 //   swift run animcursor-art moods <file.png>     every character in every mood, both looks
+//   swift run animcursor-art site <folder>        the pictures for the website, as PNG
 
 let renderer = try ToyRenderer()
 
@@ -143,6 +144,28 @@ func drawExample() throws {
     try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys]).write(to: URL(fileURLWithPath: "\(folder)/pack.json"))
 }
 
+/// Still pictures for the website, for browsers that cannot or should not show the live characters.
+func drawSite(to folder: String) {
+    let side = 440.0, scale = side / 176, box = ToyRenderer.boxSide * scale
+    /// 176 desk units across with the feet 24 units up, like `Figure` in site/site.js.
+    func draw(_ toy: Toy, _ pose: Pose, _ look: Look, _ name: String) {
+        save(canvas(Int(side), Int(side)) { context in
+            context.draw(renderer.image(toy, pose, look, side: Int(box.rounded()))!,
+                         in: CGRect(x: (side - box) / 2, y: (24 + ToyRenderer.centerLift) * scale - box / 2, width: box, height: box))
+        }, to: "\(folder)/\(name).png")
+    }
+    for toy in Toy.allCases {
+        for look in Look.allCases { draw(toy, portrait(toy, yaw: 1.2), look, "\(toy.rawValue)-\(look == .softToy ? "soft" : "cartoon")") }
+        draw(toy, pose(toy, .sleep, seconds: 4), .softToy, "\(toy.rawValue)-sleep")
+    }
+    for (toy, mood) in [(Toy.biscuit, Mood.walk), (.snow, .press), (.mochi, .wave), (.twinkle, .drag), (.anya, .scroll), (.puff, .dizzy)] {
+        var still = pose(toy, mood, seconds: mood == .press ? 1.32 : 1.55)
+        still.blink = 0
+        if [.press, .scroll, .drag].contains(mood) { (still.yaw, still.look.x) = (0.9, 0) }
+        draw(toy, still, .softToy, "habit-\(mood.rawValue)")
+    }
+}
+
 let arguments = CommandLine.arguments.dropFirst()
 switch (arguments.first, arguments.dropFirst().first) {
 case ("moods", let path?):
@@ -159,11 +182,13 @@ case ("moods", let path?):
             }
         }
     }, to: path)
+case ("site", let folder?):
+    drawSite(to: folder)
 case ("all", nil):
     try drawIcon()
     drawLineup()
     try drawExample()
 default:
-    print("usage: animcursor-art all | moods <file.png>")
+    print("usage: animcursor-art all | moods <file.png> | site <folder>")
     exit(2)
 }
