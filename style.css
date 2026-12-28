@@ -161,11 +161,12 @@ button:hover { background: #dcebf4; }
 .shelf-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem; }
 .switch { display: flex; gap: 0.35rem; padding: 0.35rem; border-radius: 99px; background: var(--paper); }
 .switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.shelf { display: grid; grid-template-columns: repeat(6, 1fr); row-gap: 2.5rem; margin-top: 1rem; }
+.shelf { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2.5rem; margin-top: 1rem; }
 .shelf button { position: relative; display: block; width: 100%; padding: 0; border-radius: 1rem; background: none; text-align: center; }
-.shelf .toy { z-index: 1; margin: 0 -0.8rem -1.1rem; transition: translate 0.18s; }
+.shelf .toy { z-index: 1; display: block; pointer-events: none; margin: 0 -0.8rem -1.1rem; transition: translate 0.18s; }
 .shelf button:enabled:hover .toy { translate: 0 -0.6rem; }
 .shelf .tag { position: relative; display: block; padding: 1.9rem 0.4rem 0; font-weight: 600; font-size: 1rem; line-height: 1.35; }
+.soon { display: block; width: fit-content; margin: 0.35rem auto 0; padding: 0.1rem 0.7rem; border-radius: 99px; background: var(--butter); font-size: 0.9rem; font-weight: 700; }
 .shelf .tag b { display: block; font-size: 1.35rem; }
 .shelf .tag::before { content: ""; position: absolute; inset: -0.5rem 0 auto; height: 1.6rem; background: #c98a5b; border-bottom: 0.45rem solid #a5683d; }
 .is-live .shelf button[aria-pressed="true"] b { width: fit-content; margin-inline: auto; padding: 0 0.8rem; border-radius: 99px; background: var(--ink); color: var(--paper); }
@@ -225,7 +226,7 @@ footer a { display: inline-block; margin-right: 1.25rem; padding-block: 0.4rem; 
 
 @media (max-width: 64rem) {
   .quilt { grid-template-columns: repeat(2, 1fr); }
-  .shelf { grid-template-columns: repeat(3, 1fr); }
+  .shelf { grid-template-columns: repeat(4, 1fr); }
 }
 @media (max-width: 40rem) {
   .quilt { grid-template-columns: 1fr; }
@@ -234,6 +235,8 @@ footer a { display: inline-block; margin-right: 1.25rem; padding-block: 0.4rem; 
   .yarn { min-height: 23rem; }
   .ball { width: 10rem; }
   .shelf { grid-template-columns: repeat(2, 1fr); }
+  .shelf li:last-child { grid-column: span 2; }
+  .shelf li:last-child .toy { width: 50%; margin-inline: auto; }
   .hero .ridge .toy:nth-child(n + 5), .evening .ridge .toy:nth-child(n + 5) { display: none; }
   .two, .three { display: none; }
   .one { top: 4.5rem; right: -3rem; }
