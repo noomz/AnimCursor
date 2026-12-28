@@ -12,7 +12,7 @@ Turn your Mac's pointer into a small animated friend. It walks where you point, 
 - **Stays out of your way.** Characters step aside so that they never sit on the point you click.
 - **Free and open source.** No account and no tracking. The only network use is the update check, and the app asks first.
 
-AnimCursor needs macOS 14 or later. It does not need Accessibility or Screen Recording access.
+AnimCursor needs macOS 14 or later. It does not need Accessibility or Screen Recording access. One option that is off by default, [Wake up when I type](#when-you-type), can use Accessibility to find the text cursor.
 
 ## Install
 
@@ -44,10 +44,20 @@ open build/AnimCursor.app
 | Shake the pointer | Get dizzy |
 | Stop for a moment | Cats wash their face |
 | Stop for a while | Fall asleep |
+| Type (off by default) | Wake up and look at the text cursor |
 
 To play, choose **Throw Yarn Ball** from the menu bar icon. You can knock the ball along with the pointer.
 
 By default, the character replaces the pointer, and a dot marks the exact point where clicks land. To keep your pointer, open **Settings > General** and choose **Walks beside the pointer**.
+
+### When you type
+
+To make the characters notice your typing, open **Settings > General** and turn on **Wake up when I type**.
+
+- AnimCursor only counts key presses. It never sees which keys. Counting needs no permission.
+- To look at the text cursor, AnimCursor needs Accessibility access. It uses that access only to find where the text cursor is, and never reads your text.
+- Without that access, or in an app that does not report its text cursor, the characters look at the pointer.
+- Characters made from your own art wake up, and turn to that side if the art can turn. Their eyes are part of the picture and do not move.
 
 ## The characters
 

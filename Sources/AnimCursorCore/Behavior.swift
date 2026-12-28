@@ -15,14 +15,18 @@ public struct PointerSample: Sendable {
     public var rightClicked: Bool
     /// The wheel moved since the previous sample.
     public var scrolled: Bool
+    /// A key went down since the previous sample.
+    public var typed: Bool
 
-    public init(time: Double, position: CGPoint, isDown: Bool = false, clicked: Bool = false, rightClicked: Bool = false, scrolled: Bool = false) {
+    public init(time: Double, position: CGPoint, isDown: Bool = false, clicked: Bool = false, rightClicked: Bool = false,
+                scrolled: Bool = false, typed: Bool = false) {
         self.time = time
         self.position = position
         self.isDown = isDown
         self.clicked = clicked
         self.rightClicked = rightClicked
         self.scrolled = scrolled
+        self.typed = typed
     }
 }
 
@@ -33,12 +37,15 @@ public struct Behavior: Sendable {
         public var wave = 1.9
         public var scroll = 0.6
         public var dizzy = 2.6
+        public var typing = 2.0
         public var sleepAfter = 30.0
         public init() {}
     }
 
     /// Nil while the pointer only moves or rests. Never `idle` or `walk`: those depend on the character's own feet.
     public private(set) var gesture: Mood?
+    /// Keys went down a moment ago. Not a mood: characters keep walking or standing, and only look elsewhere.
+    public private(set) var isTyping = false
 
     private let timing: Timing
     private var previous: PointerSample?
@@ -47,6 +54,7 @@ public struct Behavior: Sendable {
     private var clickPosition = CGPoint.zero
     private var wavedAt = -Double.infinity
     private var scrolledAt = -Double.infinity
+    private var typedAt = -Double.infinity
     private var dizzyUntil = -Double.infinity
     private var shake = Shake()
 
@@ -54,13 +62,15 @@ public struct Behavior: Sendable {
 
     public mutating func update(_ sample: PointerSample) {
         defer { previous = sample }
+        if sample.typed { typedAt = sample.time }
+        isTyping = sample.time - typedAt < timing.typing
         guard let previous else {
             lastActivity = sample.time
             return
         }
         let dx = sample.position.x - previous.position.x
         let dy = sample.position.y - previous.position.y
-        if dx != 0 || dy != 0 || sample.isDown || sample.clicked || sample.rightClicked || sample.scrolled {
+        if dx != 0 || dy != 0 || sample.isDown || sample.clicked || sample.rightClicked || sample.scrolled || sample.typed {
             lastActivity = sample.time
         }
         if sample.scrolled { scrolledAt = sample.time }
@@ -71,6 +81,11 @@ public struct Behavior: Sendable {
         }
         if shake.add(dx: dx, at: sample.time), !sample.isDown { dizzyUntil = sample.time + timing.dizzy }
         gesture = read(sample)
+    }
+
+    public mutating func forgetTyping() {
+        typedAt = -.infinity
+        isTyping = false
     }
 
     private func read(_ sample: PointerSample) -> Mood? {

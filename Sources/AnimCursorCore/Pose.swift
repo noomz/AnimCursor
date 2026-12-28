@@ -22,6 +22,8 @@ public struct Pose: Sendable {
     public var look = SIMD3<Double>.zero
     /// Head offset, forward and up.
     public var nod = SIMD2<Double>.zero
+    /// Where the pupils sit in the eyes, toward z and up, from -1 to 1.
+    public var glance = SIMD2<Double>.zero
     /// Front left, front right, back left, back right. Clouds and stars use the first two as hands.
     public var feet: [SIMD3<Double>] = []
     public var tail: [SIMD3<Double>] = []
@@ -36,6 +38,10 @@ public struct Pose: Sendable {
         case .cat, .dog: poseLegs(walker, shape)
         case .cloud, .star: poseFloating(walker, shape)
         }
+        // Whatever the face does not cover is left to the eyes. Flat bodies cannot nod.
+        let isFlat = shape == .cloud || shape == .star
+        let left = SIMD2(wrapped(walker.aim.x - yaw - (isFlat ? 0 : look.x)), walker.aim.y - (isFlat ? 0 : look.y))
+        glance = walker.attention * simd_clamp(left / 0.5, .init(repeating: -1), .init(repeating: 1))
     }
 
     private mutating func poseLegs(_ w: Walker, _ shape: Shape) {

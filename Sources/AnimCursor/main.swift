@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let lead = actor(preferences.characterID) ?? .toy(.mochi)
             shown = (preferences.characterID, preferences.friendID)
             overlay = Overlay(lead: lead, friend: preferences.friendID.flatMap(actor), style: style,
-                              sleepAfter: preferences.sleepAfter, renderer: renderer, pointer: pointer)
+                              sleepAfter: preferences.sleepAfter, watchesTyping: preferences.watchesTyping, renderer: renderer, pointer: pointer)
             overlay?.start()
         } catch {
             show(PackError("AnimCursor needs a Mac with Metal graphics. \(error.localizedDescription)"))
@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         shown = (preferences.characterID, preferences.friendID)
         if overlay.style != style { overlay.style = style }
         if overlay.sleepAfter != preferences.sleepAfter { overlay.sleepAfter = preferences.sleepAfter }
+        if overlay.watchesTyping != preferences.watchesTyping { overlay.watchesTyping = preferences.watchesTyping }
         if preferences.isPaused { overlay.stop() } else { overlay.start() }
         statusItem.button?.appearsDisabled = preferences.isPaused
     }

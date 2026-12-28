@@ -5,8 +5,8 @@ import Testing
 private let screen = CGRect(x: 0, y: 0, width: 1500, height: 900)
 
 private extension Scene {
-    mutating func run(_ seconds: Double, pointer: CGPoint, gesture: Mood? = nil) {
-        for _ in 0..<Int((seconds * 120).rounded()) { update(pointer: pointer, clicked: false, gesture: gesture, bounds: screen, dt: 1 / 120) }
+    mutating func run(_ seconds: Double, pointer: CGPoint, gaze: CGPoint? = nil, gesture: Mood? = nil) {
+        for _ in 0..<Int((seconds * 120).rounded()) { update(pointer: pointer, gaze: gaze, clicked: false, gesture: gesture, bounds: screen, dt: 1 / 120) }
     }
 }
 
@@ -67,6 +67,102 @@ private func covers(_ walker: Walker, _ point: CGPoint) -> Bool {
                 }
             }
         }
+    }
+
+    @Test(arguments: [100.0, 1400])
+    func looksAtAGazeForAsLongAsItLasts(x: Double) {
+        let pointer = CGPoint(x: 750, y: 450), side = x > 750 ? 1.0 : -1.0
+        var scene = Scene(pointer: pointer)
+        scene.hasFriend = true
+        scene.run(4, pointer: pointer)
+        scene.run(5, pointer: pointer, gaze: CGPoint(x: x, y: 300))
+        for walker in [scene.lead, scene.friend!] {
+            #expect(side * cos(walker.yaw) > 0.5)
+            #expect(side * cos(walker.yaw + walker.headYaw) > 0.8)
+            #expect(sin(walker.yaw + walker.headYaw) > 0, "the face is out of sight")
+            #expect(walker.headPitch > 0.1)
+            #expect(side * Pose(walker, shape: .cat).glance.x < -0.2)
+        }
+        // With nothing to look at, the viewer is interesting again and the eyes rest.
+        scene.run(5, pointer: pointer)
+        #expect(sin(scene.lead.yaw + scene.lead.headYaw) > 0.9)
+        #expect(Pose(scene.lead, shape: .cat).glance == .zero)
+    }
+
+    @Test(arguments: [15.0, 30, 60, 120])
+    func eyesGoStraightToAGaze(hz: Double) {
+        let pointer = CGPoint(x: 750, y: 450)
+        var scene = Scene(pointer: pointer)
+        scene.run(4, pointer: pointer)
+        let gaze = CGPoint(x: scene.lead.x, y: scene.lead.y - 400)
+        func look() -> Double {
+            scene.update(pointer: pointer, gaze: gaze, clicked: false, gesture: nil, bounds: screen, dt: 1 / hz)
+            return Pose(scene.lead, shape: .cat).glance.x
+        }
+        let first = look()
+        for _ in 0..<Int(hz * 2) { _ = look() }
+        #expect(first * look() > 0, "the eyes start in the wrong direction")
+    }
+
+    @Test func eyesGoStraightToTheNextGaze() {
+        let pointer = CGPoint(x: 750, y: 450)
+        var scene = Scene(pointer: pointer)
+        scene.run(4, pointer: pointer)
+        scene.run(2, pointer: pointer, gaze: CGPoint(x: 1400, y: 300))
+        scene.run(0.2, pointer: pointer)
+        scene.run(1.0 / 120, pointer: pointer, gaze: CGPoint(x: 100, y: 300))
+        #expect(Pose(scene.lead, shape: .cat).glance.x > 0)
+    }
+
+    /// A caret straight above or below is on neither side. Small steps across the middle must not turn the body around.
+    @Test(arguments: [-400.0, 300])
+    func gazeOverheadDoesNotShake(height: Double) {
+        let pointer = CGPoint(x: 750, y: 450)
+        for offset in stride(from: -60.0, through: 60, by: 10) {
+            var scene = Scene(pointer: pointer)
+            scene.run(3, pointer: pointer)
+            let gaze = CGPoint(x: scene.lead.x + offset, y: scene.lead.y + height)
+            scene.run(4, pointer: pointer, gaze: gaze)
+            var restlessness = 0.0
+            for _ in 0..<240 {
+                let old = scene.lead
+                scene.run(1.0 / 120, pointer: pointer, gaze: gaze)
+                restlessness += 20 * (abs(scene.lead.yaw - old.yaw) + abs(scene.lead.headYaw - old.headYaw))
+            }
+            #expect(restlessness < 1, "gaze \(offset) to the side")
+        }
+        var scene = Scene(pointer: pointer)
+        scene.run(3, pointer: pointer)
+        let x = scene.lead.x, yaw = scene.lead.yaw
+        for i in 0..<40 {
+            scene.run(0.1, pointer: pointer, gaze: CGPoint(x: x + (i % 2 == 0 ? 30 : -30), y: scene.lead.y + height))
+            #expect(abs(scene.lead.yaw - yaw) < 0.1)
+        }
+    }
+
+    @Test(arguments: [Mood.sleep, .wave, .dizzy, .scroll, .drag])
+    func heldMoodsIgnoreAGaze(mood: Mood) {
+        let pointer = CGPoint(x: 750, y: 450)
+        var scene = Scene(pointer: pointer)
+        scene.run(1, pointer: pointer, gaze: CGPoint(x: 100, y: 300), gesture: mood)
+        #expect(scene.lead.attention == 0)
+    }
+
+    /// Washing closes the eyes, and someone who watches a caret needs them.
+    @Test func nobodyWashesWhileLookingAtAGaze() {
+        let pointer = CGPoint(x: 750, y: 450)
+        var scene = Scene(pointer: pointer)
+        scene.run(7, pointer: pointer)
+        #expect(scene.lead.blend.wash > 0.5)
+        scene.run(7, pointer: pointer, gaze: CGPoint(x: 100, y: 300))
+        #expect(scene.lead.blend.wash < 0.01)
+    }
+
+    @Test func yarnIsMoreInterestingThanAGaze() {
+        var scene = Scene(pointer: CGPoint(x: 750, y: 450))
+        scene.throwYarn(in: screen)
+        scene.run(1, pointer: CGPoint(x: 750, y: 450), gaze: CGPoint(x: 100, y: 300))
+        #expect(scene.lead.attention == 0)
     }
 
     @Test func turnsPastTheViewerWhenReversing() {

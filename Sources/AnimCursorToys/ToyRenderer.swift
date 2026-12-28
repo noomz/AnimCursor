@@ -109,7 +109,7 @@ public final class ToyRenderer: @unchecked Sendable {
             pack(pose.yaw, pose.bank, pose.squash, pose.low),
             pack(pose.pitch, pose.blink, pose.spin, Double(pose.eyes.rawValue)),
             pack(pose.nod.x, pose.nod.y, Double(Toy.allCases.firstIndex(of: toy)!), look == .softToy ? 1 : 0),
-            [halfWidth, 2 * halfWidth / Float(pixels), 0, 0],
+            [halfWidth, 2 * halfWidth / Float(pixels), Float(pose.glance.x), Float(pose.glance.y)],
         ]
     }
 }

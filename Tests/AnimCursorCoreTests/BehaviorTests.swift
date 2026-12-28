@@ -10,10 +10,10 @@ private struct Hand {
 
     init() { behavior.update(PointerSample(time: 0, position: position)) }
 
-    mutating func tick(dx: Double = 0, down: Bool = false, click: Bool = false, right: Bool = false, scroll: Bool = false) {
+    mutating func tick(dx: Double = 0, down: Bool = false, click: Bool = false, right: Bool = false, scroll: Bool = false, key: Bool = false) {
         time += 1.0 / 60
         position.x += dx
-        behavior.update(PointerSample(time: time, position: position, isDown: down, clicked: click, rightClicked: right, scrolled: scroll))
+        behavior.update(PointerSample(time: time, position: position, isDown: down, clicked: click, rightClicked: right, scrolled: scroll, typed: key))
     }
 
     mutating func wait(_ seconds: Double) { for _ in 0..<Int(seconds * 60) { tick() } }
@@ -68,6 +68,48 @@ private struct Hand {
         #expect(hand.behavior.gesture == .sleep)
         hand.tick(dx: 1)
         #expect(hand.behavior.gesture == nil)
+    }
+
+    @Test func typingWakesAndHoldsOffSleep() {
+        var hand = Hand()
+        hand.wait(31)
+        #expect(hand.behavior.gesture == .sleep)
+        hand.tick(key: true)
+        #expect(hand.behavior.gesture == nil)
+        hand.wait(29)
+        hand.tick(key: true)
+        hand.wait(29)
+        #expect(hand.behavior.gesture == nil)
+        hand.wait(2)
+        #expect(hand.behavior.gesture == .sleep)
+    }
+
+    @Test func theFirstKeyCounts() {
+        var behavior = Behavior()
+        behavior.update(PointerSample(time: 5, position: .zero, typed: true))
+        #expect(behavior.isTyping)
+    }
+
+    @Test func forgetsTypingWhenAsked() {
+        var hand = Hand()
+        hand.tick(key: true)
+        hand.behavior.forgetTyping()
+        #expect(!hand.behavior.isTyping)
+        hand.tick()
+        #expect(!hand.behavior.isTyping)
+    }
+
+    @Test func typingEndsSoonAfterTheLastKey() {
+        var hand = Hand()
+        hand.tick(dx: 5)
+        #expect(!hand.behavior.isTyping)
+        for _ in 0..<3 {
+            hand.tick(key: true)
+            hand.wait(1.5)
+            #expect(hand.behavior.isTyping)
+        }
+        hand.wait(1)
+        #expect(!hand.behavior.isTyping)
     }
 
     @Test func shakingMakesDizzyButSweepingDoesNot() {

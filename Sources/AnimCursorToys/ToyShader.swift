@@ -21,7 +21,7 @@ struct ToyUniforms {
     float4 body;     // yaw, bank, squash, low
     float4 face;     // pitch, blink, spin, eyes
     float4 misc;     // nod forward, nod up, character, softness
-    float4 view;     // half width in body units, size of a pixel
+    float4 view;     // half width in body units, size of a pixel, pupils sideways, pupils up
 };
 
 enum Character { mochi, snow, anya, biscuit, mali, puff, twinkle };
@@ -101,6 +101,9 @@ struct Toy {
         float2 a = float2(abs(h.z) - 0.20, h.y);
         return isCartoon() ? (a - float2(0.030, 0.012)) / 1.45 : a;
     }
+
+    /// How far the pupil moves toward what the character looks at, in the units of `toEye`.
+    float2 glance(float3 h) const { return float2(u.view.z * sign(h.z), u.view.w * (1 - blink())); }
 
     // MARK: Body
 
@@ -268,6 +271,7 @@ struct Toy {
 
     void buttonEyes(thread Paint &paint, float3 h, float3 ink) const {
         if (!isAwake()) { paint.color = closedEyes(paint.color, h, ink); return; }
+        h.zy -= u.view.zw * float2(0.035, 0.030); // Buttons have no pupil, so the whole eye moves.
         float k = spot(toEye(h), float2(0.080, 0.112 * (1 - blink())));
         paint.color = sparkle(mix(paint.color, ink, k), h);
         paint.gloss = k;
@@ -280,12 +284,12 @@ struct Toy {
         float3 c = mix(paint.color, ink, k);
         if (isCartoon()) {
             c = mix(c, iris, spot(a, float2(0.078, 0.104 * open)));
-            paint.color = sparkle(mix(c, ink, spot(a - float2(0, 0.010 * open), float2(0.056, 0.080 * open))), h);
+            paint.color = sparkle(mix(c, ink, spot(a - glance(h) * float2(0.024, 0.026) - float2(0, 0.010 * open), float2(0.056, 0.080 * open))), h);
             return;
         }
         c = mix(c, iris, spot(a + float2(0, 0.006), float2(0.073, 0.096 * open)));
         c = mix(c, iris * 1.22, 0.6 * spot(a + float2(0, 0.048 * open), float2(0.050, 0.040 * open)));
-        c = mix(c, ink, spot(a - float2(0, 0.004), float2(0.043, 0.074 * open)));
+        c = mix(c, ink, spot(a - glance(h) * float2(0.028, 0.024) - float2(0, 0.004), float2(0.043, 0.074 * open)));
         paint.color = sparkle(c, h);
         paint.gloss = k;
     }

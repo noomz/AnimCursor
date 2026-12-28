@@ -212,6 +212,7 @@ private struct GeneralTab: View {
     @ObservedObject var updates: Updates
     let canReplacePointer: Bool
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var canFindCaret = Caret.isAllowed
 
     var body: some View {
         Form {
@@ -236,6 +237,20 @@ private struct GeneralTab: View {
                     Text("5 minutes").tag(300.0)
                 }
             }
+            Section("Typing") {
+                Toggle(isOn: $preferences.watchesTyping) {
+                    Text("Wake up when I type")
+                    Text("AnimCursor only counts key presses. It never sees which keys.")
+                }
+                if preferences.watchesTyping, !canFindCaret {
+                    LabeledContent {
+                        Button("Allow Access…") { Caret.requestAccess() }
+                    } label: {
+                        Text("The eyes follow the pointer for now. To follow the text cursor, AnimCursor needs Accessibility access.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+            }
             Section("App") {
                 Toggle("Open at login", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, on in setLogin(on) }
@@ -245,6 +260,7 @@ private struct GeneralTab: View {
             }
         }
         .formStyle(.grouped)
+        .onReceive(Caret.accessChanges) { canFindCaret = Caret.isAllowed }
     }
 
     private func setLogin(_ on: Bool) {
