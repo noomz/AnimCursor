@@ -155,7 +155,18 @@ class Companion {
     return { left: 0, top: 0, right: width, bottom: height, width, height };
   }
 
+  /** Follows a change of the window's size. */
+  fit() {
+    const { unit } = Companion, { room, walker } = this;
+    if (unit !== this.unit) {
+      walker.rescale(this.unit / unit);
+      [this.unit, this.yarn, this.lastPointer] = [unit, null, null];
+    }
+    if (this.lastPointer) walker.keepInside(room);
+  }
+
   throwYarn() {
+    this.fit();
     const { walker, room } = this, fromLeft = walker.x > room.width / 2;
     pointer ??= { x: innerWidth / 2, y: innerHeight / 2 };
     this.yarn = this.yarn ? null : new Yarn(walker.x + (fromLeft ? -240 : 240), walker.y + 30, { x: fromLeft ? -260 : 260, y: 60 });
@@ -164,10 +175,7 @@ class Companion {
   step(now, dt) {
     if (!pointer) return;
     const { unit } = Companion, { hand, behavior, room, walker } = this;
-    if (unit !== this.unit) {
-      walker.rescale(this.unit / unit);
-      [this.unit, this.yarn, this.lastPointer] = [unit, null, null];
-    }
+    this.fit();
     const at = { x: pointer.x / unit, y: pointer.y / unit };
     // The first thing a hand does may be a press. It needs a moment before it to count from.
     if (!this.lastPointer) behavior.update({ time: now - dt, x: pointer.x, y: pointer.y });
@@ -204,7 +212,7 @@ class Companion {
     find("#thread").style.visibility = yarn ? "visible" : "hidden";
     if (!yarn) return;
     this.place(find("#yarn"), YARN_BOX, yarn.center.x, yarn.center.y, (context, side) => renderer.yarn(context, yarn.orientation, isSoft, side));
-    find("#friend").style.zIndex = walker.y > yarn.y ? 1 : 0; // Whoever stands lower on the screen is closer.
+    find("#friend").style.zIndex = walker.y > yarn.y ? 2 : 0; // Whoever stands lower on the screen is closer.
     const points = [...yarn.thread, yarn].map(({ x, y }) => ({ x: x * unit, y: y * unit })), end = points.at(-1);
     let path = `M${points[0].x} ${points[0].y}`;
     for (let i = 1; i < points.length - 1; i++) {
@@ -295,6 +303,7 @@ find("#shelf").addEventListener("click", ({ target }) => {
   if (!picked) return;
   for (const button of find("#shelf").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button === picked));
   companion.toy = picked.dataset.pick;
+  pointer ??= { x: innerWidth / 2, y: innerHeight / 2 };
   companion.greetsUntil = seconds() + 1.6;
   setPaused(false);
 });
@@ -325,7 +334,7 @@ const notice = ({ clientX: x, clientY: y, buttons, isPrimary }) => {
 const letGo = () => { hand.isDown = false; };
 addEventListener("pointermove", notice);
 addEventListener("pointerup", notice);
-addEventListener("pointercancel", letGo);
+addEventListener("pointercancel", ({ isPrimary }) => { if (isPrimary) letGo(); });
 addEventListener("blur", letGo);
 addEventListener("pointerdown", (event) => {
   notice(event);

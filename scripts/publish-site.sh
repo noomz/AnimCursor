@@ -7,9 +7,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+check() {
+  local changes
+  changes="$(git status --porcelain -- site)"
+  [[ -z "$changes" ]] || { printf 'Commit these changes in site/ first:\n%s\n' "$changes" >&2; exit 1; }
+}
+check
 scripts/site-shader.py
-changes="$(git status --porcelain -- site)"
-[[ -z "$changes" ]] || { printf 'Commit these changes in site/ first:\n%s\n' "$changes" >&2; exit 1; }
+check # The committed shader may be out of date.
 
 parent=()
 found=0

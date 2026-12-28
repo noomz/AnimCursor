@@ -15,7 +15,7 @@ metal = (root / "Sources/AnimCursorToys/ToyShader.swift").read_text().split('#""
 
 def constants(kind: str) -> str:
     lines, following = "", 0
-    for entry in re.search(rf"enum {kind} {{(.*?)}}", metal)[1].split(","):
+    for entry in re.search(rf"enum {kind} {{(.*?)}}", metal)[1].strip(" ,\n").split(","):
         name, _, value = (part.strip() for part in entry.partition("="))
         number = int(value or following)
         lines, following = lines + f"const int {name} = {number};\n", number + 1
