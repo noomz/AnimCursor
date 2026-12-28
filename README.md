@@ -79,7 +79,8 @@ If AnimCursor quits or crashes, macOS shows your pointer again.
 | `Sources/AnimCursorCore` | Movement, moods, poses and the sprite format |
 | `Sources/AnimCursorToys` | The 3D characters: one Metal shader and its renderer |
 | `Sources/AnimCursor` | The app: overlay, menu and settings |
-| `Sources/animcursor-art` | Draws the icon, the picture above and the example |
+| `Sources/animcursor-art` | Draws the icon, the picture above, the example and the website's pictures |
+| `site` | The website, [animcursor.noomz.space](https://animcursor.noomz.space) |
 
 Run the tests with `swift test`. After you change a character, run `swift run animcursor-art moods moods.png` to see it in every mood, and `swift run animcursor-art all` to update the pictures.
 

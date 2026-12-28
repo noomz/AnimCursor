@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AnimCursor: animated pointers for Mac</title>
+  <meta name="description" content="AnimCursor turns your Mac’s pointer into a small animated friend. Free and open source, for macOS 14 or later.">
+  <meta name="theme-color" content="#a8cce3">
+  <link rel="canonical" href="https://animcursor.noomz.space/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://animcursor.noomz.space/">
+  <meta property="og:title" content="Your pointer is a cat now">
+  <meta property="og:description" content="AnimCursor turns your Mac’s pointer into a small animated friend. Free and open source, for macOS 14 or later.">
+  <meta property="og:image" content="https://animcursor.noomz.space/images/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The AnimCursor characters standing on a green felt hill">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/icon.png">
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <div class="hero">
+    <div class="sky" aria-hidden="true">
+      <svg class="cloud one" viewBox="0 0 220 110"><path d="M45 100C10 100 6 58 38 52C38 18 88 6 108 34C130 10 176 24 172 56C212 54 212 100 178 100Z" fill="#cfe5f2"/><path d="M48 91C20 91 18 64 44 60C46 28 86 18 106 46C130 22 166 34 163 64C200 62 200 91 176 91Z" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 7" stroke-linecap="round"/></svg>
+      <svg class="cloud two" viewBox="0 0 220 110"><path d="M45 100C10 100 6 58 38 52C38 18 88 6 108 34C130 10 176 24 172 56C212 54 212 100 178 100Z" fill="#cfe5f2"/><path d="M48 91C20 91 18 64 44 60C46 28 86 18 106 46C130 22 166 34 163 64C200 62 200 91 176 91Z" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 7" stroke-linecap="round"/></svg>
+      <svg class="cloud three" viewBox="0 0 220 110"><path d="M45 100C10 100 6 58 38 52C38 18 88 6 108 34C130 10 176 24 172 56C212 54 212 100 178 100Z" fill="#cfe5f2"/><path d="M48 91C20 91 18 64 44 60C46 28 86 18 106 46C130 22 166 34 163 64C200 62 200 91 176 91Z" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 7" stroke-linecap="round"/></svg>
+    </div>
+    <header class="wrap bar">
+      <strong>AnimCursor</strong>
+      <a href="https://github.com/noomz/AnimCursor">Source on GitHub</a>
+    </header>
+    <div class="wrap pitch">
+      <h1>Your pointer is a cat now</h1>
+      <p>AnimCursor turns your Mac’s pointer into a small animated friend. It walks where you point, waves when you right-click and naps when you stop.</p>
+      <div class="action">
+        <a class="button" href="https://github.com/noomz/AnimCursor/releases/latest">Download for Mac</a>
+        <span>Free, for macOS 14 or later.<br>Choose the <code>.dmg</code> file on GitHub.</span>
+      </div>
+    </div>
+    <div class="hill" aria-hidden="true">
+      <svg class="far" viewBox="0 0 1440 260" preserveAspectRatio="none"><path d="M0 190C240 150 460 210 700 150C940 88 1180 10 1440 60V260H0Z" fill="#a9dbb4"/><path d="M0 206C240 166 460 226 700 166C940 104 1180 26 1440 76" class="stitch"/></svg>
+      <svg class="arrow" viewBox="0 0 150 220"><path d="M20 12L20 168L57 134L82 196L113 183L88 122L138 120Z" fill="#fff" stroke="#17334a" stroke-width="9" stroke-linejoin="round"/><path d="M34 44L34 138L60 113L88 178L95 175L68 109L106 107Z" fill="none" stroke="#a8cce3" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round"/></svg>
+      <svg class="near" viewBox="0 0 1440 200" preserveAspectRatio="none"><path d="M0 90C260 10 560 20 820 70C1060 116 1260 90 1440 40V200H0Z" fill="#7fc795"/><path d="M0 108C260 28 560 38 820 88C1060 134 1260 108 1440 58" class="stitch"/></svg>
+      <div class="ridge">
+        <div class="toy" data-toy="mochi" data-act="watch"><img src="images/mochi-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        <div class="toy" data-toy="biscuit" data-act="watch"><img src="images/biscuit-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        <div class="toy" data-toy="anya" data-act="watch"><img src="images/anya-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        <div class="toy" data-toy="twinkle" data-act="watch"><img src="images/twinkle-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        <div class="toy" data-toy="snow" data-act="watch"><img src="images/snow-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        <div class="toy" data-toy="puff" data-act="watch"><img src="images/puff-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section class="lawn">
+      <div class="wrap">
+        <h2>You move, they react</h2>
+        <ul class="quilt">
+        <li class="patch mint wide">
+          <h3>You move the pointer</h3>
+          <p>It follows along.</p>
+          <div class="toy" data-toy="biscuit" data-act="run"><img src="images/habit-walk.webp" width="440" height="440" alt="Biscuit the dog walking" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </li>
+        <li class="patch pink">
+          <h3>You click</h3>
+          <p>It reaches out a paw.</p>
+          <div class="toy" data-toy="snow" data-act="press"><img src="images/habit-press.webp" width="440" height="440" alt="Snow the cat reaching out a paw" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </li>
+        <li class="patch butter">
+          <h3>You right-click</h3>
+          <p>It stands up and waves.</p>
+          <div class="toy" data-toy="mochi" data-act="wave"><img src="images/habit-wave.webp" width="440" height="440" alt="Mochi the cat standing up and waving" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </li>
+        <li class="patch lilac">
+          <h3>You hold and drag</h3>
+          <p>It holds on tight.</p>
+          <div class="toy" data-toy="twinkle" data-act="drag"><img src="images/habit-drag.webp" width="440" height="440" alt="Twinkle the star holding on with its eyes squeezed shut" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </li>
+        <li class="patch peach">
+          <h3>You scroll</h3>
+          <p>It kneads.</p>
+          <div class="toy" data-toy="anya" data-act="scroll"><img src="images/habit-scroll.webp" width="440" height="440" alt="Anya the cat kneading" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </li>
+        <li class="patch blue wide">
+          <h3>You shake the pointer</h3>
+          <p>It gets dizzy.</p>
+          <div class="toy" data-toy="puff" data-act="dizzy"><img src="images/habit-dizzy.webp" width="440" height="440" alt="Puff the cloud with swirls for eyes" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </li>
+        <li class="patch night wide">
+          <h3>You stop for a while</h3>
+          <p>It falls asleep.</p>
+          <div class="toy" data-toy="snow" data-act="sleep"><img src="images/snow-sleep.webp" width="440" height="440" alt="Snow the cat asleep" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </li>
+        <li class="patch red wide yarn">
+          <h3>You throw the yarn ball</h3>
+          <p>It chases the ball. In the app, choose <b>Throw Yarn Ball</b> from the menu bar icon.</p>
+          <button type="button" class="live" data-yarn>Throw it here</button>
+          <svg class="ball" aria-hidden="true" viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" fill="#d94f5e"/><path d="M10 28Q40 8 70 28M6 42Q40 20 74 42M12 58Q40 36 70 56M24 9Q12 42 32 74M44 5Q30 42 52 73M60 11Q50 40 68 60" fill="none" stroke="#f08b93" stroke-width="3" stroke-linecap="round"/></svg>
+        </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="room">
+      <div class="wrap">
+        <div class="shelf-head">
+          <div>
+            <h2>Six friends, two looks</h2>
+            <p class="lead">The 3D characters turn, look around and walk toward you or away from you. In the app, two can walk together. <span class="live">Pick one now and it follows you around this page.</span></p>
+          </div>
+          <div class="switch" id="looks" role="group" aria-label="Look">
+            <button type="button" data-look="soft" aria-pressed="true">Soft toy</button>
+            <button type="button" data-look="cartoon" aria-pressed="false">Cartoon</button>
+          </div>
+        </div>
+        <ul class="shelf" id="shelf">
+        <li>
+          <button type="button" data-pick="mochi" aria-pressed="true" disabled>
+            <div class="toy" data-toy="mochi" data-act="watch"><img src="images/mochi-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+            <span class="tag"><b>Mochi</b>The cat you start with</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-pick="snow" aria-pressed="false" disabled>
+            <div class="toy" data-toy="snow" data-act="watch"><img src="images/snow-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+            <span class="tag"><b>Snow</b>Based on a real cat</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-pick="anya" aria-pressed="false" disabled>
+            <div class="toy" data-toy="anya" data-act="watch"><img src="images/anya-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+            <span class="tag"><b>Anya</b>A real cat too</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-pick="biscuit" aria-pressed="false" disabled>
+            <div class="toy" data-toy="biscuit" data-act="watch"><img src="images/biscuit-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+            <span class="tag"><b>Biscuit</b>The dog</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-pick="puff" aria-pressed="false" disabled>
+            <div class="toy" data-toy="puff" data-act="watch"><img src="images/puff-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+            <span class="tag"><b>Puff</b>The cloud</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-pick="twinkle" aria-pressed="false" disabled>
+            <div class="toy" data-toy="twinkle" data-act="watch"><img src="images/twinkle-soft.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+            <span class="tag"><b>Twinkle</b>The star</span>
+          </button>
+        </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="craft">
+      <div class="wrap own">
+        <div>
+          <h2>Bring your own character</h2>
+          <p class="lead">Open <b>Settings</b> and drop a file on the <b>Characters</b> tab. One picture is enough.</p>
+          <dl>
+            <div><dt>A still PNG</dt><dd>The app moves the picture for you. It hops, squashes, sways and spins.</dd></div>
+            <div><dt>A GIF or animated PNG</dt><dd>Your animation plays when the character is idle. The app adds the other moves.</dd></div>
+            <div><dt>A folder of drawings</dt><dd>You draw some or all of the moves, from up to eight directions. The <a href="https://github.com/noomz/AnimCursor/blob/main/docs/CHARACTERS.md">character guide</a> explains how.</dd></div>
+          </dl>
+        </div>
+        <div class="demo">
+          <div class="drop"><svg class="toast" viewBox="0 0 200 200" role="img" aria-label="A hand-drawn slice of toast with a face"><path d="M42 188C32 188 28 182 29 172L33 98C14 86 14 44 48 32C80 20 122 20 152 32C186 44 186 86 167 98L171 172C172 182 168 188 158 188Z" fill="#c9803f"/><path d="M52 174C46 174 44 170 45 164L48 90C32 80 34 54 58 46C84 38 116 38 142 46C166 54 168 80 152 90L155 164C156 170 154 174 148 174Z" fill="#fbe3b4"/><circle cx="78" cy="98" r="8" fill="#17334a"/><circle cx="122" cy="98" r="8" fill="#17334a"/><path d="M88 116Q100 130 112 116" fill="none" stroke="#17334a" stroke-width="6" stroke-linecap="round"/><circle cx="62" cy="114" r="8" fill="#f2a08c"/><circle cx="138" cy="114" r="8" fill="#f2a08c"/></svg></div>
+          <p>This toast is one still picture. Pick a move.</p>
+          <div class="moves" id="moves">
+            <button type="button" data-move="walk">Walk</button>
+            <button type="button" data-move="wave">Wave</button>
+            <button type="button" data-move="press">Click</button>
+            <button type="button" data-move="dizzy">Dizzy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="paper">
+      <div class="wrap">
+        <h2>Before you download</h2>
+        <div class="answers">
+        <div><h3>Will it cover what I click?</h3><p>No. The character steps aside so that it never sits on the point you click. A small dot marks the exact spot.</p></div>
+        <div><h3>Can I keep my normal pointer?</h3><p>Yes. Open <b>Settings &gt; General</b> and choose <b>Walks beside the pointer</b>.</p></div>
+        <div><h3>Does it need special permissions?</h3><p>No. It works without Accessibility or Screen Recording access.</p></div>
+        <div><h3>Does it track me?</h3><p>No. There is no tracking and no account. The app goes online only to check for updates, and it asks you first.</p></div>
+        <div><h3>Why isn’t it in the Mac App Store?</h3><p>AnimCursor uses a private macOS feature to hide the pointer while you use other apps. That keeps it out of the store. The app is signed and notarized by Apple.</p></div>
+        <div><h3>What if something goes wrong?</h3><p>If AnimCursor quits or crashes, macOS shows your pointer again. If a future macOS stops AnimCursor from hiding the pointer, the character walks beside it instead.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="evening">
+      <svg class="stars" aria-hidden="true" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice"><path d="M1236 58a62 62 0 1 0 62 88a52 52 0 0 1-62-88Z" fill="#ffe08f"/><g fill="#ffe08f"><path d="M120 76l4.2 9.8l9.8 4.2l-9.8 4.2l-4.2 9.8l-4.2 -9.8l-9.8 -4.2l9.8 -4.2Z"/><path d="M250 190l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M400 36l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M690 22l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M930 46l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M1110 28l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M1380 238l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M60 270l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M1180 290l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M330 318l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/></g></svg>
+      <div class="wrap">
+        <h2>Mochi is ready when you are</h2>
+        <p class="lead">Download the <code>.dmg</code> file from GitHub, open it and drag AnimCursor to Applications. The app has no Dock icon, so look for the pointer icon in the menu bar.</p>
+        <a class="button" href="https://github.com/noomz/AnimCursor/releases/latest">Download for Mac</a>
+      </div>
+      <div class="hill" aria-hidden="true">
+        <svg class="near" viewBox="0 0 1440 200" preserveAspectRatio="none"><path d="M0 60C260 110 520 120 800 70C1060 24 1260 40 1440 90V200H0Z" fill="#2f5b6b"/><path d="M0 78C260 128 520 138 800 88C1060 42 1260 58 1440 108" class="stitch"/></svg>
+        <div class="ridge">
+          <div class="toy" data-toy="puff" data-act="sleep"><img src="images/puff-sleep.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+          <div class="toy" data-toy="anya" data-act="sleep"><img src="images/anya-sleep.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+          <div class="toy" data-toy="mochi" data-act="sleep"><img src="images/mochi-sleep.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+          <div class="toy" data-toy="snow" data-act="sleep"><img src="images/snow-sleep.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+          <div class="toy" data-toy="biscuit" data-act="sleep"><img src="images/biscuit-sleep.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+          <div class="toy" data-toy="twinkle" data-act="sleep"><img src="images/twinkle-sleep.webp" width="440" height="440" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Code under the MIT License. Character designs in the public domain under CC0.</p>
+      <p><a href="https://github.com/noomz/AnimCursor">GitHub</a> <a href="https://github.com/noomz/AnimCursor/releases">Releases</a></p>
+    </div>
+  </footer>
+
+  <div class="companion live" aria-hidden="true">
+    <svg id="thread"><path/></svg>
+    <canvas id="yarn"></canvas>
+    <canvas id="friend"></canvas>
+  </div>
+  <div class="controls live">
+    <button type="button" data-yarn>Throw yarn ball</button>
+    <button type="button" id="pause">Pause</button>
+  </div>
+</body>
+</html>

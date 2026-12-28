@@ -23,3 +23,11 @@ For maintainers. You need a Developer ID Application certificate.
 4. Create the GitHub release `v<version>`. Attach the disk image and `appcast.xml`.
 
 Installed copies read the appcast from the latest GitHub release.
+
+## Update the website
+
+The website is the `site` folder. It has no build step. To see it, run `python3 -m http.server -d site` and open `http://localhost:8000`.
+
+The characters on the page run the app's own shader. After you change `ToyShader.swift`, run `scripts/site-shader.py` to translate it. After you change how a character looks, run `swift run animcursor-art site <folder>`, convert the pictures to WebP and put them in `site/images`. Browsers show them when they cannot run the live characters.
+
+To publish, commit your changes and run `scripts/publish-site.sh`.
