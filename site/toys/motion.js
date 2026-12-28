@@ -1,11 +1,15 @@
-// The app's movement, line for line where it matters.
-// See Walker.swift, Pose.swift, Behavior.swift and Yarn.swift in Sources/AnimCursorCore.
+// The app's movement. See Walker.swift, Pose.swift, Behavior.swift and Yarn.swift in Sources/AnimCursorCore.
+//
+// One thing differs. In the app, a character that stands still soon looks up at the viewer. Here it keeps
+// watching the pointer, and always from the front: nobody on the page shows the visitor the back of the head.
 //
 // Distances are in desk units: a character is about 110 tall, y points down,
 // and (x, y) is where the feet stand. Yaw 0 faces right, a quarter turn faces the viewer.
 
 const { PI, abs, atan2, cos, exp, hypot, max, min, sin, sqrt } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
+/** How far in front of the characters the thing they look at seems to be, and how high their eyes are. */
+const GAZE_DEPTH = 90, EYE_LEVEL = 78;
 const clamp = (x, low, high) => min(max(x, low), high);
 const wrapped = (angle) => angle - 2 * PI * Math.round(angle / (2 * PI));
 const between = (low, high) => low + Math.random() * (high - low);
@@ -25,6 +29,9 @@ export class Walker {
   get reach() { return this.#pat === null ? 0 : sin(PI * this.#pat); }
   startPat() { this.#pat = 0; }
 
+  /** Stays in place on the screen when the size of a desk unit changes. */
+  rescale(factor) { [this.x, this.y] = [this.x * factor, this.y * factor]; }
+
   /** `stays` keeps the feet where they are and the eyes on the target. */
   step(target, { avoiding = [], gesture = null, bounds, stays = false }, dt) {
     this.time += dt;
@@ -40,7 +47,7 @@ export class Walker {
       this.#move(spot(this, { target: isRooted ? null : target, rope: mix(this.rope, 66, blend.drag), lift,
         avoiding: gesture === "drag" ? [] : avoiding, bounds, prefersLeft: cos(this.yaw) > 0 }), dt);
     }
-    this.#turn(dx, dy, gesture, stays, dt);
+    this.#turn(dx, dy, gesture, dt);
     if (this.#pat !== null) this.#pat = this.#pat + dt / 0.42 > 1 ? null : this.#pat + dt / 0.42;
     const sinceBlink = this.time - this.#nextBlink;
     this.blink = sinceBlink >= 0 && sinceBlink < 0.16 ? sin((sinceBlink / 0.16) * PI) : 0;
@@ -62,20 +69,26 @@ export class Walker {
     this.#stillFor = this.speed > 12 ? 0 : this.#stillFor + dt;
   }
 
-  #turn(dx, dy, gesture, stays, dt) {
-    const toTarget = atan2(dy * 1.25, dx);
-    let goal = toTarget;
+  #turn(dx, dy, gesture, dt) {
+    const isStanding = this.#stillFor > 0.5 && gesture !== "drag";
+    // Straight above or below is on neither side, so the body keeps the side it has.
+    const side = abs(dx) > 40 ? dx : cos(this.yaw);
+    let goal = atan2(dy * 1.25, dx);
+    let look = goal, pitch = -dy / 420;
+    if (isStanding) {
+      goal = side >= 0 ? 0.75 : PI - 0.75;
+      look = atan2(GAZE_DEPTH, dx);
+      pitch = atan2(-dy + 34 - EYE_LEVEL, hypot(dx, GAZE_DEPTH));
+    }
     if (gesture === "wave") goal = 1.25;
-    else if (this.#stillFor > 0.5 && gesture !== "drag") goal = cos(this.yaw) >= 0 ? 0.75 : PI - 0.75;
     let error = wrapped(goal - this.yaw);
     // Left to right and back again swings past the viewer, so the face stays in sight.
     if (abs(error) > 2 && sin(this.yaw) > -0.6 && sin(this.yaw + error / 2) < 0) error -= (error > 0 ? 1 : -1) * 2 * PI;
     this.turnRate += (error * 60 - this.turnRate * 13) * dt;
     this.yaw += this.turnRate * dt;
-    // Watches the target, then after a while looks up at the viewer.
-    const isBored = this.#stillFor > 2.5 && !stays, look = clamp(wrapped((isBored ? 1.35 : toTarget) - this.yaw), -0.85, 0.85) * (1 - this.blend.wave);
-    this.headYaw += (look - this.headYaw) * min(1, dt * (isBored ? 4 : 12));
-    this.headPitch += (clamp(-dy / 420, -0.25, 0.3) - this.headPitch) * min(1, dt * 8);
+    const headYaw = clamp(wrapped(look - this.yaw), -0.85, 0.85) * (1 - this.blend.wave);
+    this.headYaw += (headYaw - this.headYaw) * min(1, dt * 12);
+    this.headPitch += (clamp(pitch, -0.25, 0.3) - this.headPitch) * min(1, dt * 8);
   }
 }
 

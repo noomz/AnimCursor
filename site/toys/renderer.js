@@ -16,17 +16,33 @@ void main() {
   gl_Position = vec4(uv, 0, 1);
 }`;
 
-/** Throws when the browser has no WebGL 2. */
+/** Throws when the browser has no WebGL 2. Calls `changed` when the browser takes the graphics card away or gives it back. */
 export class Renderer {
   #canvas = document.createElement("canvas");
   #gl;
   #toy;
   #yarn;
 
-  constructor() {
+  isLost = false;
+
+  constructor(changed) {
     this.#canvas.width = this.#canvas.height = 1;
     this.#gl = this.#canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!this.#gl) throw new Error("WebGL 2 is not available");
+    this.#load();
+    this.#canvas.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault(); // Without this, the browser never gives it back.
+      this.isLost = true;
+      changed();
+    });
+    this.#canvas.addEventListener("webglcontextrestored", () => {
+      this.#load();
+      this.isLost = false;
+      changed();
+    });
+  }
+
+  #load() {
     this.#toy = this.#program(toyShader);
     this.#yarn = this.#program(yarnShader);
   }

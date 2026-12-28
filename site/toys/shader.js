@@ -5,6 +5,8 @@ in vec2 uv;
 out vec4 result;
 float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
+// smoothstep, but also defined when it goes down from a to b, as the app's shader often does.
+float ramp(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 struct ToyUniforms { vec4 feet[4]; vec4 tail[10]; vec4 look, body, face, misc, view; };
 uniform ToyUniforms u;
 const int mochi = 0;
@@ -45,9 +47,9 @@ float star(vec2 p, float r, float depth) {
     float h = clamp(dot(p, edge) / dot(edge, edge), 0.0, r);
     return length(p - edge * h) * sign(p.y * edge.x - p.x * edge.y);
 }
-float spot(vec2 p, vec2 r) { return smoothstep(1.07, 0.93, length(p / r)); }
-float ring(vec2 p, float r, float w) { return smoothstep(w + 0.005, w - 0.005, abs(length(p) - r)); }
-float stripe(float x, float w) { return smoothstep(w + 0.012, w - 0.012, abs(x)); }
+float spot(vec2 p, vec2 r) { return ramp(1.07, 0.93, length(p / r)); }
+float ring(vec2 p, float r, float w) { return ramp(w + 0.005, w - 0.005, abs(length(p) - r)); }
+float stripe(float x, float w) { return ramp(w + 0.012, w - 0.012, abs(x)); }
 float hash(vec3 p) { p = fract(p * 0.3183 + 0.1) * 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
     vec3 i = floor(x), f = fract(x);
@@ -132,7 +134,7 @@ struct Paint { vec3 color; float gloss; };
     }
     float starDistance(vec3 p) {
         float outline = star(vec2(p.z, p.y - 0.72), 0.50, 0.55);
-        float thickness = mix(0.17, 0.02, smoothstep(0.0, 0.48, length(p.yz - vec2(0.72, 0.0))));
+        float thickness = mix(0.17, 0.02, ramp(0.0, 0.48, length(p.yz - vec2(0.72, 0.0))));
         vec2 d = vec2(outline, abs(p.x) - thickness);
         return (min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - 0.13) * 0.85;
     }
@@ -164,10 +166,10 @@ struct Paint { vec3 color; float gloss; };
             k = ring(a - vec2(0.0, 0.045), 0.072, 0.013) * step(a.y, 0.02);
         } else if (eyes() < 3.5) {
             vec2 q = vec2(a.x + 0.050, abs(a.y)), d = vec2(0.100, 0.062);
-            k = smoothstep(0.019, 0.009, length(q - d * saturate(dot(q, d) / dot(d, d))));
+            k = ramp(0.019, 0.009, length(q - d * saturate(dot(q, d) / dot(d, d))));
         } else {
             float r = length(a), turn = atan(a.y, a.x * sign(h.z)) / (2.0 * 3.14159265);
-            k = smoothstep(0.26, 0.16, abs(fract(r / 0.040 - turn + u.face.z) - 0.5)) * smoothstep(0.108, 0.100, r);
+            k = ramp(0.26, 0.16, abs(fract(r / 0.040 - turn + u.face.z) - 0.5)) * ramp(0.108, 0.100, r);
         }
         return mix(c, lid, k);
     }
@@ -214,7 +216,7 @@ struct Paint { vec3 color; float gloss; };
     float innerEar(vec3 h) {
         vec3 q = toEar(h);
         if (q.x <= 0.0 || ellipsoid(h, skull()) <= 0.012) return 0.0;
-        return smoothstep(0.024, 0.0, triangle(vec2(q.z, q.y - 0.235), vec2(0.115, -0.24)));
+        return ramp(0.024, 0.0, triangle(vec2(q.z, q.y - 0.235), vec2(0.115, -0.24)));
     }
     struct Leg { float amount, along; int index; vec3 local; };
     Leg leg(vec3 p) {
@@ -225,7 +227,7 @@ struct Paint { vec3 color; float gloss; };
             float h = saturate(dot(q, d) / dot(d, d)), r = length(q - d * h);
             if (r < best) { best = r; found = Leg(0.0, h, i, q - d * h + vec3(float(i) * 2.3, -h * 0.34, 0.0)); }
         }
-        found.amount = smoothstep(0.02, 0.16, found.along) * smoothstep(0.19, 0.13, best);
+        found.amount = ramp(0.02, 0.16, found.along) * ramp(0.19, 0.13, best);
         return found;
     }
     float alongTail(vec3 p) {
@@ -241,12 +243,12 @@ struct Paint { vec3 color; float gloss; };
         const vec3 cream = vec3(1.0, 0.975, 0.94), orange = vec3(1.0, 0.70, 0.45), ink = vec3(0.25, 0.16, 0.17);
         Paint paint = Paint(cream, 0.0);
         if (part == torso) {
-            paint.color = mix(paint.color, orange, smoothstep(1.03, 0.97, length((p - vec3(-0.30, 0.70, 0.05)) / vec3(0.30, 0.24, 0.26))));
+            paint.color = mix(paint.color, orange, ramp(1.03, 0.97, length((p - vec3(-0.30, 0.70, 0.05)) / vec3(0.30, 0.24, 0.26))));
         } else if (part == tail) {
-            paint.color = mix(paint.color, orange, smoothstep(0.62, 0.66, alongTail(p)));
+            paint.color = mix(paint.color, orange, ramp(0.62, 0.66, alongTail(p)));
         } else {
             vec3 h = toHead(p);
-            paint.color = mix(paint.color, orange, smoothstep(1.03, 0.97, length((h - vec3(0.02, 0.42, 0.40)) / vec3(0.46, 0.46, 0.42))));
+            paint.color = mix(paint.color, orange, ramp(1.03, 0.97, length((h - vec3(0.02, 0.42, 0.40)) / vec3(0.46, 0.46, 0.42))));
             paint.color = mix(paint.color, vec3(1.0, 0.66, 0.69), innerEar(h));
             if (h.x > 0.05) {
                 paint.color = mix(paint.color, vec3(1.0, 0.62, 0.65), 0.75 * spot(vec2(abs(h.z) - 0.355, h.y + 0.135), vec2(0.075, 0.048)));
@@ -262,50 +264,50 @@ struct Paint { vec3 color; float gloss; };
         const vec3 dark = vec3(0.36, 0.295, 0.26), ink = vec3(0.17, 0.13, 0.13);
         Paint paint = Paint(taupe, 0.0);
         if (part == torso) {
-            paint.color = mix(cream, taupe, smoothstep(0.34, 0.52, p.y));
-            float bars = stripe(sin(p.x * 15.0 + p.y * 3.0), 0.32) * smoothstep(0.42, 0.60, p.y);
+            paint.color = mix(cream, taupe, ramp(0.34, 0.52, p.y));
+            float bars = stripe(sin(p.x * 15.0 + p.y * 3.0), 0.32) * ramp(0.42, 0.60, p.y);
             paint.color = mix(paint.color, mix(taupe, dark, 0.42), bars * 0.65);
             Leg l = leg(p);
             if (isCartoon()) {
-                paint.color = mix(cream, taupe, smoothstep(0.36, 0.40, p.y));
-                paint.color = mix(paint.color, mix(taupe, dark, 0.60 * smoothstep(0.58, 0.64, l.along)), l.amount);
+                paint.color = mix(cream, taupe, ramp(0.36, 0.40, p.y));
+                paint.color = mix(paint.color, mix(taupe, dark, 0.60 * ramp(0.58, 0.64, l.along)), l.amount);
                 return paint;
             }
-            vec3 fur = mix(taupe, mix(taupe, dark, 0.45), smoothstep(0.5, 1.0, l.along));
+            vec3 fur = mix(taupe, mix(taupe, dark, 0.45), ramp(0.5, 1.0, l.along));
             fur = mix(fur, dark, 0.55 * max(stripe(l.along - 0.40, 0.05), stripe(l.along - 0.66, 0.05)));
             paint.color = mix(paint.color, fur, l.amount);
         } else if (part == tail) {
             float s = alongTail(p);
             if (isCartoon()) {
-                paint.color = mix(taupe, dark, max(smoothstep(0.70, 0.73, s), max(stripe(s - 0.36, 0.045), stripe(s - 0.54, 0.045))));
+                paint.color = mix(taupe, dark, max(ramp(0.70, 0.73, s), max(stripe(s - 0.36, 0.045), stripe(s - 0.54, 0.045))));
                 return paint;
             }
             paint.color = mix(taupe, mix(taupe, dark, 0.35), s);
-            paint.color = mix(paint.color, dark, smoothstep(0.28, 0.42, s) * smoothstep(-0.1, 0.35, sin(s * 42.0)));
-            paint.color = mix(paint.color, ink * 1.3, smoothstep(0.86, 0.92, s));
+            paint.color = mix(paint.color, dark, ramp(0.28, 0.42, s) * ramp(-0.1, 0.35, sin(s * 42.0)));
+            paint.color = mix(paint.color, ink * 1.3, ramp(0.86, 0.92, s));
         } else {
             vec3 h = toHead(p);
-            paint.color = mix(cream, taupe, smoothstep(-0.10, 0.16, h.y + 0.12 * smoothstep(0.22, -0.12, h.x)));
-            float crown = smoothstep(0.10, 0.20, h.y) * smoothstep(-0.42, -0.20, h.x), z = abs(h.z) + 0.012 * sin(h.y * 26.0);
+            paint.color = mix(cream, taupe, ramp(-0.10, 0.16, h.y + 0.12 * ramp(0.22, -0.12, h.x)));
+            float crown = ramp(0.10, 0.20, h.y) * ramp(-0.42, -0.20, h.x), z = abs(h.z) + 0.012 * sin(h.y * 26.0);
             if (isCartoon()) {
                 vec2 a = vec2(abs(h.z), h.y);
-                paint.color = mix(cream, taupe, smoothstep(0.98, 1.02, length((a - vec2(0.06, -0.24)) / vec2(0.34, 0.21))));
-                paint.color = mix(paint.color, dark, smoothstep(0.22, 0.25, h.y) * smoothstep(-0.22, -0.16, h.x) * max(stripe(a.x, 0.026), stripe(a.x - 0.115, 0.024)));
-                paint.color = mix(paint.color, dark, h.y > 0.2 ? smoothstep(0.02, 0.05, ellipsoid(h, skull())) : 0.0);
+                paint.color = mix(cream, taupe, ramp(0.98, 1.02, length((a - vec2(0.06, -0.24)) / vec2(0.34, 0.21))));
+                paint.color = mix(paint.color, dark, ramp(0.22, 0.25, h.y) * ramp(-0.22, -0.16, h.x) * max(stripe(a.x, 0.026), stripe(a.x - 0.115, 0.024)));
+                paint.color = mix(paint.color, dark, h.y > 0.2 ? ramp(0.02, 0.05, ellipsoid(h, skull())) : 0.0);
                 paint.color = mix(paint.color, vec3(0.96, 0.74, 0.72), innerEar(h));
                 if (h.x > 0.02) simpleFace(paint, h, vec3(0.42, 0.72, 0.97), ink, ink, vec3(0.90, 0.56, 0.50), vec3(1.0, 0.62, 0.62));
                 return paint;
             }
-            float bars = max(stripe(z, 0.016), max(stripe(z - 0.075, 0.017), stripe(z - 0.155, 0.018) * smoothstep(0.16, 0.24, h.y)));
+            float bars = max(stripe(z, 0.016), max(stripe(z - 0.075, 0.017), stripe(z - 0.155, 0.018) * ramp(0.16, 0.24, h.y)));
             paint.color = mix(paint.color, dark, 0.80 * crown * bars);
-            if (h.y > 0.2) paint.color = mix(paint.color, mix(dark, taupe, 0.25), smoothstep(0.01, 0.06, ellipsoid(h, skull())));
+            if (h.y > 0.2) paint.color = mix(paint.color, mix(dark, taupe, 0.25), ramp(0.01, 0.06, ellipsoid(h, skull())));
             paint.color = mix(paint.color, vec3(0.96, 0.74, 0.72), innerEar(h));
             if (h.x > 0.02) {
                 vec2 a = vec2(abs(h.z), h.y);
-                paint.color = mix(paint.color, vec3(0.72, 0.585, 0.44), 0.85 * smoothstep(0.075, 0.035, a.x) * smoothstep(-0.12, -0.05, a.y) * smoothstep(0.14, 0.02, a.y));
-                paint.color = mix(paint.color, cream, smoothstep(1.1, 0.85, length((a - vec2(0.06, -0.17)) / vec2(0.17, 0.09))));
-                paint.color = mix(paint.color, dark, 0.8 * stripe(a.y - 0.02 - 0.35 * (a.x - 0.29), 0.012) * smoothstep(0.27, 0.30, a.x) * smoothstep(0.46, 0.38, a.x));
-                paint.color = mix(paint.color, dark, 0.6 * stripe(a.y + 0.085 - 0.28 * (a.x - 0.29), 0.010) * smoothstep(0.29, 0.33, a.x) * smoothstep(0.47, 0.40, a.x));
+                paint.color = mix(paint.color, vec3(0.72, 0.585, 0.44), 0.85 * ramp(0.075, 0.035, a.x) * ramp(-0.12, -0.05, a.y) * ramp(0.14, 0.02, a.y));
+                paint.color = mix(paint.color, cream, ramp(1.1, 0.85, length((a - vec2(0.06, -0.17)) / vec2(0.17, 0.09))));
+                paint.color = mix(paint.color, dark, 0.8 * stripe(a.y - 0.02 - 0.35 * (a.x - 0.29), 0.012) * ramp(0.27, 0.30, a.x) * ramp(0.46, 0.38, a.x));
+                paint.color = mix(paint.color, dark, 0.6 * stripe(a.y + 0.085 - 0.28 * (a.x - 0.29), 0.010) * ramp(0.29, 0.33, a.x) * ramp(0.47, 0.40, a.x));
                 paint.color = mix(paint.color, vec3(1.0, 0.66, 0.62), 0.42 * spot(a - vec2(0.345, -0.155), vec2(0.070, 0.040)));
                 catEyes(paint, h, vec3(0.46, 0.71, 0.93), ink, ink);
                 paint.color = mix(paint.color, ink, 0.8 * spot(vec2(h.z, h.y + 0.095), vec2(0.052, 0.036)));
@@ -321,48 +323,48 @@ struct Paint { vec3 color; float gloss; };
         Paint paint = Paint(coal, 0.0);
         if (part == torso) {
             if (isCartoon()) {
-                paint.color = mix(coal, ginger, smoothstep(0.56, 0.59, noise(p * vec3(3.6, 4.6, 4.0) + 5.3) + 0.5 * smoothstep(-0.36, -0.52, p.x)));
+                paint.color = mix(coal, ginger, ramp(0.56, 0.59, noise(p * vec3(3.6, 4.6, 4.0) + 5.3) + 0.5 * ramp(-0.36, -0.52, p.x)));
                 Leg l = leg(p);
-                paint.color = mix(paint.color, mix(l.index > 1 ? ginger : coal, white, smoothstep(0.78, 0.81, l.along)), l.amount);
+                paint.color = mix(paint.color, mix(l.index > 1 ? ginger : coal, white, ramp(0.78, 0.81, l.along)), l.amount);
                 return paint;
             }
-            paint.color = mix(coal, ginger, 0.92 * smoothstep(0.68, 0.94, flecks(p + 1.7) + 0.42 * smoothstep(-0.30, -0.54, p.x)));
-            paint.color = mix(paint.color, white, smoothstep(1.1, 0.8, length((p - vec3(0.33, 0.44, 0.0)) / vec3(0.10, 0.10, 0.075))));
+            paint.color = mix(coal, ginger, 0.92 * ramp(0.68, 0.94, flecks(p + 1.7) + 0.42 * ramp(-0.30, -0.54, p.x)));
+            paint.color = mix(paint.color, white, ramp(1.1, 0.8, length((p - vec3(0.33, 0.44, 0.0)) / vec3(0.10, 0.10, 0.075))));
             Leg l = leg(p);
             float m = 0.75 * noise(l.local * 8.0 + float(l.index) * 3.1) + 0.55 * noise(l.local * 17.0);
-            vec3 fur = l.index > 1 ? mix(ginger * 1.06, coal, 0.8 * smoothstep(0.80, 1.0, m) * (1.0 - l.along))
-                                     : mix(coal, ginger, 0.92 * smoothstep(0.62, 0.88, m));
-            fur = mix(fur, white, smoothstep(0.80, 0.90, l.along));
+            vec3 fur = l.index > 1 ? mix(ginger * 1.06, coal, 0.8 * ramp(0.80, 1.0, m) * (1.0 - l.along))
+                                     : mix(coal, ginger, 0.92 * ramp(0.62, 0.88, m));
+            fur = mix(fur, white, ramp(0.80, 0.90, l.along));
             paint.color = mix(paint.color, fur, l.amount);
         } else if (part == tail) {
             float s = alongTail(p);
-            if (isCartoon()) { paint.color = mix(coal, ginger, max(smoothstep(0.70, 0.73, s), stripe(s - 0.42, 0.07))); return paint; }
-            paint.color = mix(coal, mix(coal, ginger, 0.72), smoothstep(-0.35, 0.45, sin(s * 30.0 + 1.0)));
-            paint.color = mix(paint.color, ginger, smoothstep(0.84, 0.92, s));
+            if (isCartoon()) { paint.color = mix(coal, ginger, max(ramp(0.70, 0.73, s), stripe(s - 0.42, 0.07))); return paint; }
+            paint.color = mix(coal, mix(coal, ginger, 0.72), ramp(-0.35, 0.45, sin(s * 30.0 + 1.0)));
+            paint.color = mix(paint.color, ginger, ramp(0.84, 0.92, s));
         } else {
             vec3 h = toHead(p);
             if (isCartoon()) {
                 vec2 f = h.zy, a = vec2(abs(h.z), h.y);
-                float patches = max(smoothstep(1.03, 0.97, length((h - vec3(0.10, 0.36, 0.24)) / vec3(0.42, 0.34, 0.20))),
-                                  smoothstep(1.03, 0.97, length((h - vec3(-0.12, -0.10, -0.46)) / vec3(0.36, 0.26, 0.24))));
-                paint.color = mix(coal, ginger, patches * (h.y > 0.2 ? smoothstep(0.05, 0.02, ellipsoid(h, skull())) : 1.0));
+                float patches = max(ramp(1.03, 0.97, length((h - vec3(0.10, 0.36, 0.24)) / vec3(0.42, 0.34, 0.20))),
+                                  ramp(1.03, 0.97, length((h - vec3(-0.12, -0.10, -0.46)) / vec3(0.36, 0.26, 0.24))));
+                paint.color = mix(coal, ginger, patches * (h.y > 0.2 ? ramp(0.05, 0.02, ellipsoid(h, skull())) : 1.0));
                 paint.color = mix(paint.color, vec3(0.86, 0.64, 0.64), innerEar(h));
                 if (h.x > 0.02) {
-                    paint.color = mix(paint.color, ginger, smoothstep(0.045, 0.030, abs(f.x - 0.02 - 0.30 * max(f.y, 0.0))) * smoothstep(-0.10, -0.07, f.y));
-                    paint.color = mix(paint.color, gold, smoothstep(1.03, 0.97, length((a - vec2(0.055, -0.180)) / vec2(0.130, 0.085))));
+                    paint.color = mix(paint.color, ginger, ramp(0.045, 0.030, abs(f.x - 0.02 - 0.30 * max(f.y, 0.0))) * ramp(-0.10, -0.07, f.y));
+                    paint.color = mix(paint.color, gold, ramp(1.03, 0.97, length((a - vec2(0.055, -0.180)) / vec2(0.130, 0.085))));
                     simpleFace(paint, h, vec3(1.0, 0.72, 0.20), ink, vec3(1.0, 0.86, 0.70), vec3(0.34, 0.20, 0.20), vec3(0.95, 0.52, 0.42));
                 }
                 return paint;
             }
-            paint.color = mix(coal, ginger, 0.92 * smoothstep(0.66, 0.92, flecks(h + 0.6)));
-            if (h.y > 0.2) paint.color = mix(paint.color, coal * 0.95, smoothstep(0.02, 0.06, ellipsoid(h, skull())));
+            paint.color = mix(coal, ginger, 0.92 * ramp(0.66, 0.92, flecks(h + 0.6)));
+            if (h.y > 0.2) paint.color = mix(paint.color, coal * 0.95, ramp(0.02, 0.06, ellipsoid(h, skull())));
             paint.color = mix(paint.color, vec3(0.80, 0.60, 0.60), innerEar(h));
             if (h.x > 0.02) {
                 vec2 f = h.zy, a = vec2(abs(h.z), h.y);
                 float up = max(f.y, 0.0), blaze = abs(f.x - 0.075 - 0.30 * up + 0.030 * sin(h.y * 19.0)) - (0.052 + 0.12 * up);
-                paint.color = mix(paint.color, ginger, smoothstep(0.012, -0.012, blaze) * smoothstep(-0.10, -0.06, f.y) * smoothstep(0.42, 0.34, f.y));
+                paint.color = mix(paint.color, ginger, ramp(0.012, -0.012, blaze) * ramp(-0.10, -0.06, f.y) * ramp(0.42, 0.34, f.y));
                 paint.color = mix(paint.color, ginger, 0.95 * spot(f - vec2(-0.325, -0.10), vec2(0.105, 0.085)));
-                paint.color = mix(paint.color, gold, smoothstep(1.08, 0.88, length((a - vec2(0.055, -0.175)) / vec2(0.125, 0.075))));
+                paint.color = mix(paint.color, gold, ramp(1.08, 0.88, length((a - vec2(0.055, -0.175)) / vec2(0.125, 0.075))));
                 paint.color = mix(paint.color, vec3(0.93, 0.52, 0.42), 0.38 * spot(a - vec2(0.355, -0.135), vec2(0.070, 0.042)));
                 catEyes(paint, h, vec3(0.93, 0.66, 0.20), ink, vec3(1.0, 0.86, 0.70));
                 paint.color = mix(paint.color, vec3(0.34, 0.20, 0.20), spot(vec2(h.z, h.y + 0.095), vec2(0.042, 0.027)));
@@ -376,20 +378,20 @@ struct Paint { vec3 color; float gloss; };
         const vec3 ink = vec3(0.21, 0.14, 0.12);
         Paint paint = Paint(tan, 0.0);
         if (part == torso) {
-            paint.color = mix(cream, tan, smoothstep(0.26, 0.40, p.y));
-            paint.color = mix(paint.color, brown, smoothstep(1.03, 0.97, length((p - vec3(-0.24, 0.68, 0.06)) / vec3(0.30, 0.22, 0.27))));
+            paint.color = mix(cream, tan, ramp(0.26, 0.40, p.y));
+            paint.color = mix(paint.color, brown, ramp(1.03, 0.97, length((p - vec3(-0.24, 0.68, 0.06)) / vec3(0.30, 0.22, 0.27))));
             Leg l = leg(p);
-            paint.color = mix(paint.color, mix(tan, cream, smoothstep(0.62, 0.74, l.along)), l.amount);
+            paint.color = mix(paint.color, mix(tan, cream, ramp(0.62, 0.74, l.along)), l.amount);
         } else if (part == tail) {
-            paint.color = mix(paint.color, cream, smoothstep(0.66, 0.74, alongTail(p)));
+            paint.color = mix(paint.color, cream, ramp(0.66, 0.74, alongTail(p)));
         } else {
             vec3 h = toHead(p);
             if (ears(h) < ellipsoid(h, skull()) - 0.004) { paint.color = brown; return paint; }
-            paint.color = mix(paint.color, brown, smoothstep(1.03, 0.97, length((h - vec3(0.22, 0.12, 0.26)) / vec3(0.30, 0.25, 0.17))));
+            paint.color = mix(paint.color, brown, ramp(1.03, 0.97, length((h - vec3(0.22, 0.12, 0.26)) / vec3(0.30, 0.25, 0.17))));
             if (h.x > 0.05) {
                 vec2 a = vec2(abs(h.z), h.y);
-                paint.color = mix(paint.color, cream, smoothstep(1.04, 0.96, length((a - vec2(0.0, -0.165)) / vec2(0.20, 0.155))));
-                paint.color = mix(paint.color, cream, smoothstep(0.045, 0.030, a.x) * step(-0.05, a.y));
+                paint.color = mix(paint.color, cream, ramp(1.04, 0.96, length((a - vec2(0.0, -0.165)) / vec2(0.20, 0.155))));
+                paint.color = mix(paint.color, cream, ramp(0.045, 0.030, a.x) * step(-0.05, a.y));
                 paint.color = mix(paint.color, vec3(1.0, 0.60, 0.52), 0.55 * spot(a - vec2(0.335, -0.125), vec2(0.068, 0.044)));
                 buttonEyes(paint, h, ink);
                 float nose = spot(vec2(h.z, h.y + 0.095), vec2(0.070, 0.047));
@@ -405,8 +407,8 @@ struct Paint { vec3 color; float gloss; };
         const vec3 ink = vec3(0.24, 0.19, 0.27);
         vec3 h = toHead(p);
         bool isCloud = character() == puff;
-        Paint paint = Paint(isCloud ? mix(vec3(0.80, 0.89, 1.0), vec3(1.0), smoothstep(0.25, 0.75, p.y))
-                                : mix(vec3(1.0, 0.74, 0.25), vec3(1.0, 0.905, 0.50), smoothstep(0.30, 1.05, p.y)), 0.0);
+        Paint paint = Paint(isCloud ? mix(vec3(0.80, 0.89, 1.0), vec3(1.0), ramp(0.25, 0.75, p.y))
+                                : mix(vec3(1.0, 0.74, 0.25), vec3(1.0, 0.905, 0.50), ramp(0.30, 1.05, p.y)), 0.0);
         if (part == head && h.x > 0.02) {
             paint.color = mix(paint.color, vec3(1.0, 0.58, 0.64), 0.65 * spot(vec2(abs(h.z) - 0.325, h.y + 0.135), vec2(0.068, 0.044)));
             buttonEyes(paint, h, ink);
@@ -468,12 +470,12 @@ struct Paint { vec3 color; float gloss; };
             t += m * 0.86;
         }
         float line = mix(0.036, 0.006, soft);
-        float cover = hit ? 1.0 : 1.0 - smoothstep(line - pixel * 0.5, line + pixel, best);
+        float cover = hit ? 1.0 : 1.0 - ramp(line - pixel * 0.5, line + pixel, best);
         vec2 ground = (eye - forward * (eye.y / forward.y)).xz;
         ground = rotated(ground, yaw);
-        float rear = floats() ? 0.0 : smoothstep(0.1, 0.6, pitch);
+        float rear = floats() ? 0.0 : ramp(0.1, 0.6, pitch);
         vec2 center = vec2(floats() ? 0.0 : -0.04 - 0.42 * rear, 0.0), size = floats() ? vec2(0.44, 0.62) : vec2(0.74 - 0.26 * rear, 0.46);
-        float shadow = (floats() ? 0.17 : 0.24) * smoothstep(1.0, 0.15, length((ground - center) / size));
+        float shadow = (floats() ? 0.17 : 0.24) * ramp(1.0, 0.15, length((ground - center) / size));
         vec3 color = outlineColor();
         if (hit || soft > 0.5) {
             vec3 p = origin + ray * bestT, n = normal(p);
@@ -489,9 +491,9 @@ struct Paint { vec3 color; float gloss; };
                 color += (character() == anya ? 0.34 : 0.13) * pow(rim, 3.0) * vec3(1.0, 0.90, 0.82);
                 color += coat.gloss * 0.35 * pow(max(dot(n, normalize(light - ray)), 0.0), 40.0);
             } else {
-                color = coat.color * mix(vec3(0.93, 0.86, 0.87), vec3(1.0), smoothstep(-0.30, -0.22, lit));
+                color = coat.color * mix(vec3(0.93, 0.86, 0.87), vec3(1.0), ramp(-0.30, -0.22, lit));
                 float other = part == head ? 1e3 : part == torso ? min(passed.x, min(passed.z, passed.w)) : passed.x;
-                color = mix(color, outlineColor(), 1.0 - smoothstep(0.020 - pixel, 0.020 + pixel, other));
+                color = mix(color, outlineColor(), 1.0 - ramp(0.020 - pixel, 0.020 + pixel, other));
             }
         }
         float behind = shadow * (1.0 - cover);
@@ -505,13 +507,15 @@ in vec2 uv;
 out vec4 result;
 float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
+// smoothstep, but also defined when it goes down from a to b, as the app's shader often does.
+float ramp(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 struct YarnUniforms { mat3 orientation; float softness, pixel; };
 uniform YarnUniforms u;
 void main() {
     vec2 s = uv * 1.5;
     float r = length(s), line = mix(0.16, 0.0, u.softness);
-    float cover = 1.0 - smoothstep(1.0 + line - u.pixel, 1.0 + line + u.pixel, r);
-    float shadow = 0.26 * smoothstep(1.0, 0.2, length((s - vec2(0.12, -0.92)) / vec2(1.15, 0.42)));
+    float cover = 1.0 - ramp(1.0 + line - u.pixel, 1.0 + line + u.pixel, r);
+    float shadow = 0.26 * ramp(1.0, 0.2, length((s - vec2(0.12, -0.92)) / vec2(1.15, 0.42)));
     vec3 color = vec3(0.42, 0.16, 0.20);
     if (r < 1.0) {
         vec3 n = vec3(s, sqrt(1.0 - r * r)), q = transpose(u.orientation) * n;
@@ -519,10 +523,10 @@ void main() {
         vec3 d = abs(vec3(dot(q, a), dot(q, b), dot(q, c)));
         vec3 axis = d.x < d.y && d.x < d.z ? a : d.y < d.z ? b : c;
         float strand = sin(acos(clamp(dot(q, axis), -1.0, 1.0)) * 34.0);
-        vec3 wool = mix(vec3(0.80, 0.24, 0.32), vec3(0.97, 0.47, 0.50), smoothstep(-0.7, 0.6, strand));
+        vec3 wool = mix(vec3(0.80, 0.24, 0.32), vec3(0.97, 0.47, 0.50), ramp(-0.7, 0.6, strand));
         float lit = dot(normalize(n + vec3(0.0, 0.12 * strand, 0.0)), normalize(vec3(-0.45, 0.75, 0.55)));
         color = u.softness > 0.5 ? wool * mix(vec3(0.55, 0.45, 0.52), vec3(1.12), saturate((lit + 0.5) / 1.5))
-                                 : wool * mix(vec3(0.80, 0.72, 0.76), vec3(1.0), smoothstep(-0.05, 0.08, lit));
+                                 : wool * mix(vec3(0.80, 0.72, 0.76), vec3(1.0), ramp(-0.05, 0.08, lit));
     }
     float behind = shadow * (1.0 - cover);
     result = vec4(saturate(color) * cover + vec3(0.10, 0.14, 0.25) * behind, cover + behind);

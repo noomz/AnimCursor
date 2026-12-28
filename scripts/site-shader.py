@@ -11,11 +11,15 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 metal = (root / "Sources/AnimCursorToys/ToyShader.swift").read_text().split('#"""')[1].split('"""#')[0]
-constants = "".join(
-    f"const int {name.strip()} = {int(value or index)};\n"
-    for kind in ("Character", "Part")
-    for index, (name, value) in enumerate(re.findall(r"(\w+)\s*(?:=\s*(\d+))?\s*(?:,|$)", re.search(rf"enum {kind} {{(.*?)}}", metal)[1]))
-)
+
+
+def constants(kind: str) -> str:
+    lines, following = "", 0
+    for entry in re.search(rf"enum {kind} {{(.*?)}}", metal)[1].split(","):
+        name, _, value = (part.strip() for part in entry.partition("="))
+        number = int(value or following)
+        lines, following = lines + f"const int {name} = {number};\n", number + 1
+    return lines
 
 
 def between(start: str, end: str) -> str:
@@ -47,10 +51,13 @@ def translate(code: str) -> str:
     code = re.sub(r"mix\((c|paint\.color), 1\.0,", r"mix(\1, vec3(1.0),", code)
     code = code.replace("vec4 passed = 1e3", "vec4 passed = vec4(1e3)").replace("== mochi) return 1e3", "== mochi) return vec2(1e3)")
     code = code.replace("0.012), 0.011)", "0.012), vec2(0.011))")
-    code = re.sub(r"Leg found = \{ (.*?) \};", r"Leg found = Leg(0.0, 0.0, 0, p);", code)
+    code = code.replace("Leg found = { 0.0, 0.0, 0.0, p };", "Leg found = Leg(0.0, 0.0, 0, p);")
     code = re.sub(r"found = \{ (.*?) \};", r"found = Leg(\1);", code)
     code = re.sub(r"Paint paint = \{ (.*?), 0\.0 \};", r"Paint paint = Paint(\1, 0.0);", code, flags=re.S)
     code = re.sub(r"return \{ (.*?), (0\.\d) \};", r"return Paint(\1, \2);", code)
+    code = code.replace("smoothstep(", "ramp(")
+    if left := re.search(r"= \{|return \{|\bfloat\d|\bthread\b", code):
+        raise SystemExit(f"cannot translate: {code[left.start():].splitlines()[0]}")
     return re.sub(r"\n\s*\n+", "\n", code)
 
 
@@ -60,8 +67,10 @@ in vec2 uv;
 out vec4 result;
 float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
+// smoothstep, but also defined when it goes down from a to b, as the app's shader often does.
+float ramp(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 """
-toy = HEADER + "struct ToyUniforms { vec4 feet[4]; vec4 tail[10]; vec4 look, body, face, misc, view; };\nuniform ToyUniforms u;\n" + constants
+toy = HEADER + "struct ToyUniforms { vec4 feet[4]; vec4 tail[10]; vec4 look, body, face, misc, view; };\nuniform ToyUniforms u;\n" + constants("Character") + constants("Part")
 toy += translate(between("// MARK: Shapes", "\n};\n\nfragment float4 toyFragment")) + "\nvoid main() { result = draw(uv); }\n"
 yarn = HEADER + "struct YarnUniforms { mat3 orientation; float softness, pixel; };\nuniform YarnUniforms u;\nvoid main() {"
 yarn += translate(between("constant YarnUniforms &u [[buffer(0)]]) {", "\n}\n")).replace("in.uv", "uv").replace("return ", "result = ") + "\n}\n"

@@ -9,8 +9,10 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** Where the hand is, in CSS pixels of the window. Null until it moves. */
 let pointer = null;
 let isSoft = true;
-/** Canvas pixels per CSS pixel. Drops when the computer cannot keep up. */
-let sharpness = Math.min(devicePixelRatio, 2);
+/** Drops when the computer cannot keep up. */
+let quality = 1;
+/** Canvas pixels per CSS pixel. */
+const sharpness = () => Math.min(devicePixelRatio, 2) * quality;
 let renderer;
 
 /** Zs over a sleeper and stars around a dizzy head. `x` and `y` are the feet, `unit` is one desk unit in pixels. */
@@ -116,7 +118,7 @@ class Figure {
     const dt = Math.min(now - this.last, 0.05);
     this.last = now;
     this.area = this.box.getBoundingClientRect();
-    const { width, height } = this.area, scale = Math.min(sharpness, 1.6), unit = (height * scale) / Figure.height;
+    const { width, height } = this.area, scale = Math.min(sharpness(), 1.6), unit = (height * scale) / Figure.height;
     this.width = width / (height / Figure.height);
     this.act(this, now, dt);
     const { walker, canvas } = this, context = prepare(canvas, Math.round(width * scale), Math.round(height * scale));
@@ -132,17 +134,20 @@ class Companion {
   /** CSS pixels per desk unit. */
   static get unit() { return innerWidth < 640 ? 0.85 : 1.2; }
   /** Seconds before the ball is put away. */
-  static playTime = 60;
+  static playTime = 120;
   toy = "mochi";
   yarn = null;
   behavior = new Behavior(9);
   hand = { isDown: false, clicked: false, rightClicked: false, scrolled: false };
   greetsUntil = 0;
 
+  unit = Companion.unit;
+  lastPointer = null;
+
   constructor() {
+    // Waits outside the window, and walks in when the pointer first moves.
     const { width, height } = this.room;
-    this.walker = new Walker(width * 0.72, height * (innerWidth < 640 ? 0.8 : 0.62));
-    this.lastPointer = null;
+    this.walker = new Walker(width + 80, height * 0.6);
   }
 
   get room() {
@@ -152,23 +157,31 @@ class Companion {
 
   throwYarn() {
     const { walker, room } = this, fromLeft = walker.x > room.width / 2;
-    this.yarn = this.yarn ? null : new Yarn(walker.x + (fromLeft ? -200 : 200), walker.y + 30, { x: fromLeft ? -260 : 260, y: 60 });
+    pointer ??= { x: innerWidth / 2, y: innerHeight / 2 };
+    this.yarn = this.yarn ? null : new Yarn(walker.x + (fromLeft ? -240 : 240), walker.y + 30, { x: fromLeft ? -260 : 260, y: 60 });
   }
 
   step(now, dt) {
+    if (!pointer) return;
     const { unit } = Companion, { hand, behavior, room, walker } = this;
-    const at = pointer ? { x: pointer.x / unit, y: pointer.y / unit } : { x: walker.x + 70, y: walker.y - 20 };
-    if (pointer) behavior.update({ time: now, x: pointer.x, y: pointer.y, ...hand });
+    if (unit !== this.unit) {
+      walker.rescale(this.unit / unit);
+      [this.unit, this.yarn, this.lastPointer] = [unit, null, null];
+    }
+    const at = { x: pointer.x / unit, y: pointer.y / unit };
+    // The first thing a hand does may be a press. It needs a moment before it to count from.
+    if (!this.lastPointer) behavior.update({ time: now - dt, x: pointer.x, y: pointer.y });
+    behavior.update({ time: now, x: pointer.x, y: pointer.y, ...hand });
     if (hand.clicked) walker.startPat();
     hand.clicked = hand.rightClicked = hand.scrolled = false;
 
-    const { yarn } = this;
-    if (yarn) {
-      const { center } = yarn, from = this.lastPointer;
-      if (pointer && from && Math.hypot(at.x - center.x, at.y - center.y) < Yarn.radius + 14) yarn.bump((at.x - from.x) / dt, (at.y - from.y) / dt);
+    if (this.yarn) {
+      const { yarn, lastPointer: from } = this, { center } = yarn;
+      if (from && Math.hypot(at.x - center.x, at.y - center.y) < Yarn.radius + 14) yarn.bump((at.x - from.x) / dt, (at.y - from.y) / dt);
       yarn.step(room, dt);
       if (yarn.age > Companion.playTime) this.yarn = null;
     }
+    const { yarn } = this;
     this.lastPointer = at;
 
     let { gesture } = behavior;
@@ -176,25 +189,34 @@ class Companion {
     const isPlaying = yarn && [null, "press", "sleep"].includes(gesture);
     if (isPlaying) play(walker, yarn, dt);
     const avoiding = [at, ...(yarn ? [{ x: yarn.x, y: yarn.y - Yarn.radius }] : [])];
-    walker.step(isPlaying ? { x: yarn.x, y: yarn.y - 30 } : at, { avoiding, gesture: isPlaying ? null : gesture, bounds: room, stays: !pointer && !isPlaying }, dt);
+    walker.step(isPlaying ? { x: yarn.x, y: yarn.y - 30 } : at, { avoiding, gesture: isPlaying ? null : gesture, bounds: room }, dt);
   }
 
   draw() {
+    find(".companion").classList.toggle("is-waiting", !pointer);
+    if (!pointer) return;
     const { unit } = Companion, { walker, yarn } = this;
     this.place(find("#friend"), BOX, walker.x, walker.y - LIFT, (context, side) => {
       renderer.toy(context, this.toy, poseOf(walker, this.toy), isSoft, side);
-      doodle(context, walker, side / 2, side / 2 + LIFT * unit * sharpness, unit * sharpness);
+      doodle(context, walker, side / 2, side / 2 + LIFT * unit * sharpness(), unit * sharpness());
     });
     find("#yarn").hidden = !yarn;
     find("#thread").style.visibility = yarn ? "visible" : "hidden";
     if (!yarn) return;
     this.place(find("#yarn"), YARN_BOX, yarn.center.x, yarn.center.y, (context, side) => renderer.yarn(context, yarn.orientation, isSoft, side));
-    find("#thread path").setAttribute("d", "M" + [...yarn.thread, yarn].map(({ x, y }) => `${(x * unit).toFixed(1)} ${(y * unit).toFixed(1)}`).join("L"));
+    find("#friend").style.zIndex = walker.y > yarn.y ? 1 : 0; // Whoever stands lower on the screen is closer.
+    const points = [...yarn.thread, yarn].map(({ x, y }) => ({ x: x * unit, y: y * unit })), end = points.at(-1);
+    let path = `M${points[0].x} ${points[0].y}`;
+    for (let i = 1; i < points.length - 1; i++) {
+      const [a, b] = [points[i], points[i + 1]];
+      path += `Q${a.x} ${a.y} ${(a.x + b.x) / 2} ${(a.y + b.y) / 2}`;
+    }
+    find("#thread path").setAttribute("d", `${path}L${end.x} ${end.y}`);
   }
 
   /** Draws a square of `size` desk units around a point. */
   place(canvas, size, x, y, paint) {
-    const { unit } = Companion, side = Math.round(size * unit * sharpness), css = side / sharpness;
+    const { unit } = Companion, side = Math.round(size * unit * sharpness()), css = side / sharpness();
     paint(prepare(canvas, side, side), side);
     canvas.style.width = canvas.style.height = `${css}px`;
     canvas.style.transform = `translate(${x * unit - css / 2}px, ${y * unit - css / 2}px)`;
@@ -204,7 +226,7 @@ class Companion {
 const figures = [...document.querySelectorAll(".toy")].map((box) => new Figure(box));
 const byBox = new Map(figures.map((figure) => [figure.box, figure]));
 const companion = new Companion();
-let request = 0, last = 0, frames = 0, slowness = 0;
+let request = 0, last = 0, frames = 0, slowness = 0, isPaused = false;
 
 const watcher = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) byBox.get(target).isVisible = isIntersecting;
@@ -219,8 +241,8 @@ function tick() {
   frames += 1;
   figures.filter((figure) => figure.isVisible).forEach((figure, i) => { if ((i + frames) % 2 === 0) figure.draw(now); });
 
-  slowness += (gap - slowness) * 0.03;
-  if (slowness > 0.026 && frames > 90 && sharpness > 0.8) [sharpness, slowness, frames] = [sharpness * 0.75, 0, 0];
+  if (gap < 0.25) slowness += (gap - slowness) * 0.03; // Longer gaps mean a hidden tab, not a slow computer.
+  if (slowness > 0.026 && frames > 90 && quality > 0.5) [quality, slowness, frames] = [quality * 0.75, 0, 0];
   for (const button of document.querySelectorAll("[data-yarn]")) {
     const label = companion.yarn ? "Put yarn away" : button.dataset.yarn;
     if (button.textContent !== label) button.textContent = label;
@@ -228,33 +250,35 @@ function tick() {
   request = requestAnimationFrame(tick);
 }
 
-function setPaused(isPaused) {
+/** Whether this browser can and should show the live characters. */
+function canPlay() {
+  if (calm.matches) return false;
+  try {
+    renderer ??= new Renderer(refresh);
+  } catch (error) {
+    console.info("Showing still pictures.", error);
+    return false;
+  }
+  return !renderer.isLost;
+}
+
+/** Makes the page match the visitor's motion setting, the pause button and the graphics card. */
+function refresh() {
   cancelAnimationFrame(request);
-  find("#pause").textContent = isPaused ? "Play" : "Pause";
+  const isLive = canPlay();
+  page.classList.toggle("is-live", isLive);
   page.classList.toggle("is-paused", isPaused);
-  if (isPaused) return;
+  find("#pause").textContent = isPaused ? "Play" : "Pause";
+  for (const button of find("#shelf").querySelectorAll("button")) button.disabled = !isLive;
+  if (!isLive) for (const { box } of figures) box.classList.remove("is-drawn");
+  if (!isLive || isPaused) return;
   [last, frames, slowness] = [seconds(), 0, 0];
   request = requestAnimationFrame(tick);
 }
 
-/** Still pictures stay in place when the visitor wants less motion or the browser has no WebGL. */
-function begin() {
-  setPaused(true);
-  page.classList.remove("is-live");
-  for (const { box } of figures) box.classList.remove("is-drawn");
-  const picks = find("#shelf").querySelectorAll("button");
-  for (const button of picks) button.disabled = true;
-  if (calm.matches) return;
-  try {
-    renderer ??= new Renderer();
-  } catch (error) {
-    console.info("Showing still pictures.", error);
-    return;
-  }
-  page.classList.add("is-live");
-  for (const button of picks) button.disabled = false;
-  for (const figure of figures) watcher.observe(figure.box);
-  setPaused(false);
+function setPaused(value) {
+  isPaused = value;
+  refresh();
 }
 
 for (const button of document.querySelectorAll("[data-yarn]")) {
@@ -264,7 +288,7 @@ for (const button of document.querySelectorAll("[data-yarn]")) {
     setPaused(false);
   });
 }
-find("#pause").addEventListener("click", () => setPaused(!page.classList.contains("is-paused")));
+find("#pause").addEventListener("click", () => setPaused(!isPaused));
 
 find("#shelf").addEventListener("click", ({ target }) => {
   const picked = target.closest("button");
@@ -272,6 +296,7 @@ find("#shelf").addEventListener("click", ({ target }) => {
   for (const button of find("#shelf").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button === picked));
   companion.toy = picked.dataset.pick;
   companion.greetsUntil = seconds() + 1.6;
+  setPaused(false);
 });
 
 find("#looks").addEventListener("click", ({ target }) => {
@@ -279,6 +304,8 @@ find("#looks").addEventListener("click", ({ target }) => {
   for (const button of find("#looks").children) button.setAttribute("aria-pressed", String(button === target));
   isSoft = target.dataset.look === "soft";
   for (const picture of document.querySelectorAll('[data-act="watch"] img')) picture.src = picture.src.replace(/(soft|cartoon)(?=\.webp)/, target.dataset.look);
+  // While paused, nothing else draws the new look.
+  if (isPaused && page.classList.contains("is-live")) for (const { box } of figures) box.classList.remove("is-drawn");
 });
 
 const toast = find(".toast");
@@ -290,19 +317,24 @@ find("#moves").addEventListener("click", ({ target }) => {
 });
 
 const { hand } = companion;
-const notice = ({ clientX: x, clientY: y, buttons }) => {
+const notice = ({ clientX: x, clientY: y, buttons, isPrimary }) => {
+  if (!isPrimary) return;
   pointer = { x, y };
   hand.isDown = (buttons & 1) === 1;
 };
+const letGo = () => { hand.isDown = false; };
 addEventListener("pointermove", notice);
 addEventListener("pointerup", notice);
-addEventListener("pointercancel", () => { hand.isDown = false; });
+addEventListener("pointercancel", letGo);
+addEventListener("blur", letGo);
 addEventListener("pointerdown", (event) => {
   notice(event);
-  hand[event.button === 2 ? "rightClicked" : "clicked"] = true;
+  if (event.isPrimary && event.button === 0) hand.clicked = true;
+  if (event.isPrimary && event.button === 2) hand.rightClicked = true;
 });
-addEventListener("scroll", () => { hand.scrolled = true; }, { passive: true });
+for (const type of ["wheel", "scroll"]) addEventListener(type, () => { hand.scrolled = true; }, { passive: true });
 
-calm.addEventListener("change", begin);
+for (const figure of figures) watcher.observe(figure.box);
+calm.addEventListener("change", refresh);
 page.classList.add("is-ready");
-begin();
+refresh();

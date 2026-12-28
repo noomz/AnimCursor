@@ -1,7 +1,7 @@
 @font-face {
   font-family: Nunito;
   src: url(fonts/nunito.woff2) format("woff2");
-  font-weight: 200 1000;
+  font-weight: 400 700;
   font-display: swap;
 }
 
@@ -19,6 +19,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
+html.is-live { scroll-padding-bottom: 5rem; }
 body {
   background: var(--sky);
   color: var(--ink);
@@ -26,7 +27,7 @@ body {
   overflow-x: clip;
 }
 a { color: inherit; text-underline-offset: 0.15em; }
-b, strong, dt, h1, h2, h3 { font-weight: 900; }
+b, strong, dt, h1, h2, h3 { font-weight: 700; }
 code { font: 0.92em ui-monospace, Menlo, monospace; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 ul { list-style: none; padding: 0; }
@@ -34,21 +35,20 @@ h1 {
   max-width: 8.5ch;
   color: #fff;
   font-size: clamp(3.4rem, min(9vw, 15.5svh), 8rem);
-  font-weight: 1000;
   line-height: 0.92;
   letter-spacing: -0.03em;
   -webkit-text-stroke: 0.16em var(--ink);
   paint-order: stroke fill;
 }
-h2 { font-size: clamp(2.3rem, 5vw, 4rem); font-weight: 1000; line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; }
-h3, dt { font-size: 1.45rem; line-height: 1.2; }
+h2 { font-size: clamp(2.3rem, 5vw, 4rem); line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; -webkit-text-stroke: 0.035em; }
+h3, dt { font-size: 1.45rem; line-height: 1.2; -webkit-text-stroke: 0.02em; }
 p, dd { text-wrap: pretty; }
 section { position: relative; padding-block: clamp(4rem, 8vw, 7rem); background-image: var(--felt); background-blend-mode: multiply; }
 
 .wrap { position: relative; width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
 .lead { max-width: 46ch; margin-top: 0.9rem; font-size: 1.2rem; }
 .stitch { fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 3; stroke-dasharray: 11 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-html:not(.is-live) .live, html:not(.is-ready) :is(.switch, .moves) { display: none; }
+html:not(.is-live) .live, html:not(.is-ready) :is(.switch, .moves, .moves-hint) { display: none; }
 
 button, .button {
   display: inline-flex;
@@ -61,7 +61,7 @@ button, .button {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-weight: 900;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
@@ -83,7 +83,8 @@ button:hover { background: #dcebf4; }
 /* A character: a still picture, covered by a live one when the browser can draw it. */
 .toy { position: relative; aspect-ratio: 1; }
 .toy img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.toy canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.toy canvas { position: absolute; inset: 0; visibility: hidden; width: 100%; height: 100%; }
+.is-live .toy.is-drawn canvas { visibility: visible; }
 .is-live .toy.is-drawn img { opacity: 0; }
 
 /* Morning */
@@ -96,7 +97,7 @@ button:hover { background: #dcebf4; }
 .three { top: 1rem; left: 42%; scale: 0.8; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding-top: 1.25rem; }
 .bar strong { font-size: 1.5rem; }
-.bar a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 900; }
+.bar a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
 .pitch { z-index: 1; display: grid; justify-items: start; gap: 1.5rem; padding-top: clamp(1.25rem, 2.4vw, 2rem); }
 .pitch h1 { rotate: -2deg; transform-origin: 0 50%; }
 .pitch p { max-width: 36ch; font-size: clamp(1.2rem, 1.8vw, 1.45rem); }
@@ -144,7 +145,7 @@ button:hover { background: #dcebf4; }
 .red { --color: #f7a6ae; }
 .yarn p { max-width: 26ch; }
 .yarn button { align-self: flex-start; margin-top: 1.2rem; }
-.ball { position: absolute; right: -1.5rem; bottom: -2.5rem; width: 15.5rem; }
+.ball { position: absolute; right: -1.5rem; bottom: -2.5rem; width: 15.5rem; pointer-events: none; }
 
 /* The toy shelf */
 .room { background-color: var(--pink); }
@@ -212,6 +213,7 @@ footer a { display: inline-block; margin-right: 1.25rem; padding-block: 0.4rem; 
 /* The one that follows you */
 .companion { position: fixed; z-index: 5; inset: 0; overflow: hidden; pointer-events: none; }
 .is-paused .companion { display: none; }
+.companion.is-waiting { visibility: hidden; }
 .companion canvas { position: absolute; left: 0; top: 0; }
 #thread { position: absolute; inset: 0; width: 100%; height: 100%; }
 #thread path { fill: none; stroke: #d94f5e; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -228,6 +230,8 @@ footer a { display: inline-block; margin-right: 1.25rem; padding-block: 0.4rem; 
   .quilt { grid-template-columns: 1fr; }
   .wide { grid-column: auto; }
   .patch { min-height: 20rem; }
+  .yarn { min-height: 23rem; }
+  .ball { width: 10rem; }
   .shelf { grid-template-columns: repeat(2, 1fr); }
   .hero .ridge .toy:nth-child(n + 5), .evening .ridge .toy:nth-child(n + 5) { display: none; }
   .two, .three { display: none; }
@@ -236,6 +240,6 @@ footer a { display: inline-block; margin-right: 1.25rem; padding-block: 0.4rem; 
 }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none !important; }
-  .moves, .demo p { display: none; }
+  .moves, .moves-hint { display: none !important; }
   .button, .shelf .toy { transition: none; }
 }

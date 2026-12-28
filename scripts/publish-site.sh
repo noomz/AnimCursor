@@ -7,11 +7,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[[ -z "$(git status --porcelain -- site)" ]] || { echo "Commit your changes in site/ first." >&2; exit 1; }
 scripts/site-shader.py
-git diff --quiet -- site || { echo "site/toys/shader.js was out of date. Commit the new one first." >&2; exit 1; }
+changes="$(git status --porcelain -- site)"
+[[ -z "$changes" ]] || { printf 'Commit these changes in site/ first:\n%s\n' "$changes" >&2; exit 1; }
 
 parent=()
-if git fetch --quiet origin gh-pages 2>/dev/null; then parent=(-p FETCH_HEAD); fi
+found=0
+git ls-remote --exit-code --heads origin refs/heads/gh-pages >/dev/null || found=$?
+case $found in
+  0) git fetch --quiet origin refs/heads/gh-pages; parent=(-p "$(git rev-parse FETCH_HEAD)") ;;
+  2) ;; # The first time, there is no such branch.
+  *) echo "Cannot reach origin." >&2; exit 1 ;;
+esac
 commit="$(git commit-tree "HEAD:site" ${parent[@]+"${parent[@]}"} -m "Publish the site from $(git rev-parse --short HEAD)")"
 git push origin "$commit:refs/heads/gh-pages"

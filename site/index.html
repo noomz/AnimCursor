@@ -58,7 +58,7 @@
   <main>
     <section class="lawn">
       <div class="wrap">
-        <h2>You move, they react</h2>
+        <h2>You move, it reacts</h2>
         <ul class="quilt">
         <li class="patch mint wide">
           <h3>You move the pointer</h3>
@@ -166,12 +166,12 @@
           <dl>
             <div><dt>A still PNG</dt><dd>The app moves the picture for you. It hops, squashes, sways and spins.</dd></div>
             <div><dt>A GIF or animated PNG</dt><dd>Your animation plays when the character is idle. The app adds the other moves.</dd></div>
-            <div><dt>A folder of drawings</dt><dd>You draw some or all of the moves, from up to eight directions. The <a href="https://github.com/noomz/AnimCursor/blob/main/docs/CHARACTERS.md">character guide</a> explains how.</dd></div>
+            <div><dt>An <code>.animcursor</code> folder</dt><dd>You draw some or all of the moves, from one, four or eight angles. The <a href="https://github.com/noomz/AnimCursor/blob/main/docs/CHARACTERS.md">character guide</a> explains how.</dd></div>
           </dl>
         </div>
         <div class="demo">
           <div class="drop"><svg class="toast" viewBox="0 0 200 200" role="img" aria-label="A hand-drawn slice of toast with a face"><path d="M42 188C32 188 28 182 29 172L33 98C14 86 14 44 48 32C80 20 122 20 152 32C186 44 186 86 167 98L171 172C172 182 168 188 158 188Z" fill="#c9803f"/><path d="M52 174C46 174 44 170 45 164L48 90C32 80 34 54 58 46C84 38 116 38 142 46C166 54 168 80 152 90L155 164C156 170 154 174 148 174Z" fill="#fbe3b4"/><circle cx="78" cy="98" r="8" fill="#17334a"/><circle cx="122" cy="98" r="8" fill="#17334a"/><path d="M88 116Q100 130 112 116" fill="none" stroke="#17334a" stroke-width="6" stroke-linecap="round"/><circle cx="62" cy="114" r="8" fill="#f2a08c"/><circle cx="138" cy="114" r="8" fill="#f2a08c"/></svg></div>
-          <p>This toast is one still picture. Pick a move.</p>
+          <p>This toast is one still picture. <span class="moves-hint">Pick a move.</span></p>
           <div class="moves" id="moves">
             <button type="button" data-move="walk">Walk</button>
             <button type="button" data-move="wave">Wave</button>
@@ -191,7 +191,7 @@
         <div><h3>Does it need special permissions?</h3><p>No. It works without Accessibility or Screen Recording access.</p></div>
         <div><h3>Does it track me?</h3><p>No. There is no tracking and no account. The app goes online only to check for updates, and it asks you first.</p></div>
         <div><h3>Why isn’t it in the Mac App Store?</h3><p>AnimCursor uses a private macOS feature to hide the pointer while you use other apps. That keeps it out of the store. The app is signed and notarized by Apple.</p></div>
-        <div><h3>What if something goes wrong?</h3><p>If AnimCursor quits or crashes, macOS shows your pointer again. If a future macOS stops AnimCursor from hiding the pointer, the character walks beside it instead.</p></div>
+        <div><h3>What if something goes wrong?</h3><p>If AnimCursor quits or crashes, macOS shows your pointer again. If a future version of macOS stops AnimCursor from hiding the pointer, the character will walk beside it instead.</p></div>
         </div>
       </div>
     </section>
@@ -200,7 +200,7 @@
       <svg class="stars" aria-hidden="true" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice"><path d="M1236 58a62 62 0 1 0 62 88a52 52 0 0 1-62-88Z" fill="#ffe08f"/><g fill="#ffe08f"><path d="M120 76l4.2 9.8l9.8 4.2l-9.8 4.2l-4.2 9.8l-4.2 -9.8l-9.8 -4.2l9.8 -4.2Z"/><path d="M250 190l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M400 36l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M690 22l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M930 46l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M1110 28l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M1380 238l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/><path d="M60 270l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M1180 290l3.0 7.0l7.0 3.0l-7.0 3.0l-3.0 7.0l-3.0 -7.0l-7.0 -3.0l7.0 -3.0Z"/><path d="M330 318l3.6 8.4l8.4 3.6l-8.4 3.6l-3.6 8.4l-3.6 -8.4l-8.4 -3.6l8.4 -3.6Z"/></g></svg>
       <div class="wrap">
         <h2>Mochi is ready when you are</h2>
-        <p class="lead">Download the <code>.dmg</code> file from GitHub, open it and drag AnimCursor to Applications. The app has no Dock icon, so look for the pointer icon in the menu bar.</p>
+        <p class="lead">Download the <code>.dmg</code> file from GitHub, open it and drag AnimCursor to Applications. Open AnimCursor and look for the pointer icon in the menu bar. There’s no Dock icon.</p>
         <a class="button" href="https://github.com/noomz/AnimCursor/releases/latest">Download for Mac</a>
       </div>
       <div class="hill" aria-hidden="true">
@@ -224,7 +224,7 @@
     </div>
   </footer>
 
-  <div class="companion live" aria-hidden="true">
+  <div class="companion live is-waiting" aria-hidden="true">
     <svg id="thread"><path/></svg>
     <canvas id="yarn"></canvas>
     <canvas id="friend"></canvas>
