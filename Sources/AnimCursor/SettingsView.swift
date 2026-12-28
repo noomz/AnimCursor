@@ -228,6 +228,7 @@ private struct GeneralTab: View {
                     Text("This version of macOS does not let AnimCursor hide the pointer.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
+                Toggle("Leave paw prints", isOn: $preferences.leavesPawPrints)
                 Picker("Falls asleep after", selection: $preferences.sleepAfter) {
                     Text("10 seconds").tag(10.0)
                     Text("30 seconds").tag(30.0)

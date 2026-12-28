@@ -12,6 +12,8 @@ enum Actor {
 @MainActor
 protocol Performer: AnyObject {
     var layer: CALayer { get }
+    /// Whether it walks on paws, and so can leave prints.
+    var hasPaws: Bool { get }
     /// `feet` is in the coordinates of the parent layer. `unit` is the size of one desk unit in points.
     /// Position always updates. Artwork only updates when `redraw` is true.
     func perform(_ walker: Walker, mood: Mood, feet: CGPoint, unit: Double, look: Look, scale: Double, redraw: Bool)
@@ -23,6 +25,7 @@ final class ToyPerformer: Performer {
     private let renderer: ToyRenderer
     private let metal: CAMetalLayer
     var layer: CALayer { metal }
+    var hasPaws: Bool { toy.shape == .cat || toy.shape == .dog }
 
     init(_ toy: Toy, renderer: ToyRenderer) {
         self.toy = toy
@@ -48,6 +51,7 @@ final class SpritePerformer: Performer {
     /// Centered in the puppet. Carries the artwork and any flourish.
     private let sprite = CALayer()
     var layer: CALayer { puppet }
+    var hasPaws: Bool { false }
 
     private var mood = Mood.idle
     private var clock = 0.0

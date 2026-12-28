@@ -24,7 +24,7 @@ struct ToyUniforms {
     float4 view;     // half width in body units, size of a pixel
 };
 
-enum Character { mochi, snow, anya, biscuit, puff, twinkle };
+enum Character { mochi, snow, anya, biscuit, mali, puff, twinkle };
 enum Part { head = 1, torso = 2, tail = 3, collar = 4 };
 
 // MARK: Shapes
@@ -147,9 +147,36 @@ struct Toy {
 
     float3 hip(int i) const { return float3(i < 2 ? 0.16 : -0.38, 0.36, i % 2 == 0 ? 0.155 : -0.155); }
 
+    /// 0 while a front paw is near the ground, 1 once it is lifted to wash or wave.
+    float raised(int i) const { return i < 2 ? smoothstep(0.30, 0.62, u.feet[i].y) : 0; }
+
+    /// A point along a leg, from the hip (0) to the paw (1). A lifted leg curves at the elbow.
+    float3 legPoint(int i, float t) const {
+        float side = i % 2 == 0 ? 1.0 : -1.0;
+        // A lifted arm starts higher on the chest, which keeps it short.
+        float3 shoulder = hip(i) + float3(0.14, 0.14, 0.05 * side) * raised(i);
+        float3 bend = float3(0.05, -0.08, 0.03 * side) * raised(i);
+        return mix(shoulder, u.feet[i].xyz, t) + bend * 2 * t * (1 - t);
+    }
+
+    /// A straight leg needs only one piece.
+    int legPieces(int i) const { return raised(i) > 0 ? 5 : 1; }
+
+    float legDistance(float3 p, int i) const {
+        int n = legPieces(i);
+        float d = 1e3;
+        for (int k = 0; k < n; k++) {
+            float a = float(k) / n, b = float(k + 1) / n;
+            d = min(d, rod(p, legPoint(i, a), legPoint(i, b), mix(0.115, 0.10, a), mix(0.115, 0.10, b)));
+        }
+        // A lifted paw is rounder than the arm, so it reads as a hand.
+        float r = raised(i);
+        return r > 0 ? melt(d, length(p - u.feet[i].xyz) - mix(0.10, 0.128, r), 0.05) : d;
+    }
+
     float torsoDistance(float3 p) const {
         float d = ellipsoid(p - float3(-0.12, 0.44, 0), float3(0.47, 0.29, 0.29));
-        for (int i = 0; i < 4; i++) d = melt(d, rod(p, hip(i), u.feet[i].xyz, 0.115, 0.10), 0.07);
+        for (int i = 0; i < 4; i++) d = melt(d, legDistance(p, i), 0.07);
         return d;
     }
 
@@ -290,9 +317,12 @@ struct Toy {
         Leg found = { 0, 0, 0, p };
         float best = 1e3;
         for (int i = 0; i < 4; i++) {
-            float3 d = u.feet[i].xyz - hip(i), q = p - hip(i);
-            float h = saturate(dot(q, d) / dot(d, d)), r = length(q - d * h);
-            if (r < best) { best = r; found = { 0, h, i, q - d * h + float3(i * 2.3, -h * 0.34, 0) }; }
+            int n = legPieces(i);
+            for (int k = 0; k < n; k++) {
+                float3 a = legPoint(i, float(k) / n), d = legPoint(i, float(k + 1) / n) - a, q = p - a;
+                float h = saturate(dot(q, d) / dot(d, d)), r = length(q - d * h), along = (k + h) / n;
+                if (r < best) { best = r; found = { 0, along, i, q - d * h + float3(i * 2.3, -along * 0.34, 0) }; }
+            }
         }
         found.amount = smoothstep(0.02, 0.16, found.along) * smoothstep(0.19, 0.13, best);
         return found;
@@ -309,12 +339,20 @@ struct Toy {
         return s;
     }
 
+    /// A pink pad that shows on a lifted front paw, so the paw stands out on pale fur.
+    float3 pawPad(float3 c, float3 p) const {
+        float3 toe = u.feet[0].xyz;
+        float pad = smoothstep(0.095, 0.070, length(p - toe - float3(0.08, 0.06, 0.04)));
+        return mix(c, float3(1, 0.66, 0.70), pad * smoothstep(0.40, 0.55, toe.y));
+    }
+
     Paint paintMochi(float3 p, int part) const {
         const float3 cream = float3(1, 0.975, 0.94), orange = float3(1, 0.70, 0.45), ink = float3(0.25, 0.16, 0.17);
         Paint paint = { cream, 0 };
         thread float3 &c = paint.color;
         if (part == torso) {
             c = mix(c, orange, smoothstep(1.03, 0.97, length((p - float3(-0.30, 0.70, 0.05)) / float3(0.30, 0.24, 0.26))));
+            c = pawPad(c, p);
         } else if (part == tail) {
             c = mix(c, orange, smoothstep(0.62, 0.66, alongTail(p)));
         } else {
@@ -483,6 +521,22 @@ struct Toy {
         return paint;
     }
 
+    /// A Khao Manee: all white, with one blue eye and one amber eye.
+    Paint paintMali(float3 p, int part) const {
+        const float3 snow = float3(1, 0.995, 0.985), pink = float3(1, 0.68, 0.72), ink = float3(0.20, 0.15, 0.18);
+        Paint paint = { snow, 0 };
+        thread float3 &c = paint.color;
+        if (part == torso) c = pawPad(c, p);
+        if (part != head) return paint;
+        float3 h = toHead(p);
+        c = mix(c, pink, innerEar(h));
+        if (h.x > 0.02) {
+            float3 iris = h.z > 0 ? float3(0.36, 0.70, 1.0) : float3(0.98, 0.72, 0.18);
+            simpleFace(paint, h, iris, ink, ink, float3(0.95, 0.52, 0.60), float3(1, 0.60, 0.66));
+        }
+        return paint;
+    }
+
     Paint paintFloater(float3 p, int part) const {
         const float3 ink = float3(0.24, 0.19, 0.27);
         float3 h = toHead(p);
@@ -500,7 +554,7 @@ struct Toy {
     Paint paintCollar(float3 p) const {
         float2 d = collarDistance(p);
         if (d.x < d.y) {
-            return { character() == snow ? float3(0.10, 0.21, 0.20) : character() == anya ? float3(0.97, 0.46, 0.56) : float3(0.30, 0.60, 0.80), 0 };
+            return { character() == snow ? float3(0.10, 0.21, 0.20) : character() == anya ? float3(0.97, 0.46, 0.56) : character() == mali ? float3(0.88, 0.17, 0.22) : float3(0.30, 0.60, 0.80), 0 };
         }
         float3 b = p - charmPosition();
         if (character() == snow) return { mix(float3(0.50, 0.66, 0.80), float3(0.12, 0.16, 0.22), spot(b.zy - float2(-0.030, 0.012), 0.011)), 0.9 };
@@ -515,6 +569,7 @@ struct Toy {
         case snow: return paintSnow(p, part);
         case anya: return paintAnya(p, part);
         case biscuit: return paintBiscuit(p, part);
+        case mali: return paintMali(p, part);
         default: return paintFloater(p, part);
         }
     }
@@ -525,6 +580,7 @@ struct Toy {
         case anya: return float3(0.44, 0.30, 0.25); // Lighter than the coat, or it would vanish.
         case biscuit: return float3(0.31, 0.20, 0.16);
         case puff: return float3(0.35, 0.43, 0.61);
+        case mali: return float3(0.40, 0.34, 0.42);
         case twinkle: return float3(0.54, 0.34, 0.16);
         default: return float3(0.35, 0.24, 0.23);
         }
