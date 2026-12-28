@@ -1,7 +1,6 @@
 // Draws the app's characters with WebGL. The counterpart of ToyRenderer.swift.
-import { toyShader, yarnShader } from "./shader.js";
+import { characters, toyShader, yarnShader } from "./shader.js";
 
-export const TOYS = ["mochi", "snow", "anya", "biscuit", "puff", "twinkle"];
 /** Side of the square a character is drawn in, in desk units. */
 export const BOX = 237.5;
 /** Height of the middle of that square above the feet. */
@@ -55,7 +54,7 @@ export class Renderer {
     put(14, ...pose.look);
     put(15, pose.yaw, pose.bank, pose.squash, pose.low);
     put(16, pose.pitch, pose.blink, pose.spin, pose.eyes);
-    put(17, ...pose.nod, TOYS.indexOf(name), isSoft ? 1 : 0);
+    put(17, ...pose.nod, characters[name], isSoft ? 1 : 0);
     put(18, HALF_WIDTH, (2 * HALF_WIDTH) / side);
     this.#draw(context, this.#toy, side, x, y, (gl, at) => {
       gl.uniform4fv(at("feet"), data.subarray(0, 16));

@@ -2,6 +2,7 @@
 //
 // One thing differs. In the app, a character that stands still soon looks up at the viewer. Here it keeps
 // watching the pointer, and always from the front: nobody on the page shows the visitor the back of the head.
+// For the same reason, cats do not stop to wash their faces.
 //
 // Distances are in desk units: a character is about 110 tall, y points down,
 // and (x, y) is where the feet stand. Yaw 0 faces right, a quarter turn faces the viewer.
@@ -160,7 +161,7 @@ function poseLegs(pose, w, isDog) {
   for (let i = 0; i < 4; i++) {
     const isFront = i < 2, side = i % 2 === 0 ? 1 : -1, a = step + (i === 0 || i === 3 ? 0 : PI);
     const foot = [(isFront ? 0.17 : -0.38) + 0.17 * w.stride * cos(a), 0.10 + 0.13 * w.stride * max(0, -sin(a)), side * 0.155], ease = easing(foot);
-    if (i === 0) ease([0.86, 0.52, 0.16], w.reach);
+    if (i === 0) ease([0.64, 0.46, 0.17], w.reach);
     if (isFront) {
       ease([0.80, 0.20, side * 0.10], b.drag);
       ease([0.34, 0.10 + 0.17 * max(0, side * sin(w.beat)), side * 0.13], b.knead);
@@ -175,17 +176,17 @@ function poseLegs(pose, w, isDog) {
     const dx = foot[0] + 0.38, dy = foot[1] - 0.10, c = cos(pose.pitch), s = sin(pose.pitch);
     foot[0] = dx * c + dy * s - 0.38;
     foot[1] = -dx * s + dy * c + 0.10 + pose.low;
-    if (i === 0) ease([0.30, 0.74 + 0.05 * cos(t * 13), 0.66 + 0.10 * sin(t * 13)], b.wave);
-    if (i === 1) ease([0.42, 0.32, -0.13], b.wave);
+    if (i === 0) ease([0.55, 0.70 + 0.04 * cos(t * 13), 0.49 + 0.06 * sin(t * 13)], b.wave);
+    if (i === 1) ease([0.24, 0.24, -0.12], b.wave);
     pose.feet.push(foot);
   }
   const wag = isDog ? 9.5 : 2.1, segment = isDog ? 0.052 : 0.074;
   const sway = ((isDog ? 0.8 : 0.55) * sin(t * wag) * (1 - 0.4 * w.stride) - w.turnRate * 0.5) * awake;
-  let joint = [-0.50, 0.50, 0], up = mix(0.55, -0.75, b.sleep), side = 0;
+  let joint = [-0.50, 0.50, 0], up = mix(mix(0.55, -0.75, b.sleep), 0.60, b.wave), side = 0;
   for (let i = 0; i < 10; i++) {
     pose.tail.push(joint);
-    side += sway * 0.14 + 0.045 * awake * sin(t * wag - i * 0.32) + 0.34 * b.sleep;
-    up += mix(0.135, 0.085, b.sleep);
+    side += (sway * 0.14 + 0.045 * awake * sin(t * wag - i * 0.32)) * (1 - b.wave) + 0.34 * b.sleep;
+    up += mix(0.135, 0.085, b.sleep) * (1 - b.wave);
     joint = [joint[0] - segment * cos(up) * cos(side), joint[1] + segment * sin(up), joint[2] + segment * sin(side) * 0.95 * mix(1, cos(up), b.sleep)];
   }
 }
