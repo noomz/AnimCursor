@@ -45,16 +45,17 @@ public struct Pose: Sendable {
     }
 
     private mutating func poseLegs(_ w: Walker, _ shape: Shape) {
+        let leap = w.leap ?? 0, air = sin(.pi * leap)
         let b = w.blend, t = w.time, step = w.phase * 2 * .pi, awake = 1 - b.sleep
         // Only cats wash. The paw goes between the mouth and the ear.
         let wash = shape == .cat ? b.wash : 0, wipe = 0.5 - 0.5 * cos(t * 4.5)
         low = 0.10 * b.drag + 0.03 * b.knead + 0.25 * b.sleep
-        pitch = 0.62 * b.wave + 0.16 * b.knead - 0.05 * b.drag + 0.30 * wash
+        pitch = 0.62 * b.wave + 0.16 * b.knead - 0.05 * b.drag + 0.30 * wash + 0.30 * sin(2 * .pi * leap)
         nod = [0.09 * b.sleep + 0.03 * b.drag, -0.15 * b.sleep - 0.05 * b.drag]
         nod += SIMD2(-0.04, -0.14) * wash
         bank = min(max(-w.turnRate * 0.03, -0.12), 0.12) + 0.07 * b.dizzy * sin(t * 5)
         let breath = mix(0.008 * sin(t * 2.4) * (1 - w.stride), 0.022 * sin(t * 1.6), b.sleep)
-        squash = 1 + 0.03 * w.reach + 0.02 * w.stride * cos(step * 2) + breath + 0.018 * b.knead * cos(w.beat * 2)
+        squash = 1 + 0.03 * w.reach + 0.02 * w.stride * cos(step * 2) + breath + 0.018 * b.knead * cos(w.beat * 2) + 0.05 * air - 0.10 * w.thump
         look = [
             mix(w.headYaw, 0.25 * sin(t * 5), b.dizzy) * awake,
             w.headPitch * awake + 0.03 * w.stride * sin(step * 2) - 0.5 * b.wave - 0.10 * b.knead - 0.10 * b.sleep + 0.14 * b.dizzy * cos(t * 5),
@@ -86,6 +87,8 @@ public struct Pose: Sendable {
             let dx = foot.x + 0.38, dy = foot.y - 0.10, c = cos(pitch), s = sin(pitch)
             foot.x = dx * c + dy * s - 0.38
             foot.y = -dx * s + dy * c + 0.10 + low
+            // Legs stretch out in the air.
+            ease(isFront ? [0.44, 0.22, side * 0.15] : [-0.64, 0.22, side * 0.16], air)
             if i == 0 { ease([0.55, 0.70 + 0.04 * cos(t * 13), 0.49 + 0.06 * sin(t * 13)], b.wave) }
             if i == 1 { ease([0.24, 0.24, -0.12], b.wave) }
             if i == 0 { ease(simd_mix([0.82, 0.62, 0.16], [0.70, 0.88, 0.52], .init(repeating: wipe)), wash) }
@@ -111,6 +114,7 @@ public struct Pose: Sendable {
         pitch = -0.16 * w.stride - 0.28 * b.drag + 0.12 * b.wave - 0.10 * b.sleep
         bank = min(max(-w.turnRate * 0.05, -0.2), 0.2) + 0.16 * b.dizzy * sin(t * 5) + 0.10 * b.wave * sin(t * 6.5)
         squash = 1 + 0.02 * sin(t * 2.2 + 1) + 0.05 * w.reach + 0.07 * b.knead * cos(w.beat) + mix(0, -0.07 + 0.02 * sin(t * 1.6), b.sleep) - 0.04 * w.stride
+            + 0.06 * sin(.pi * (w.leap ?? 0)) - 0.10 * w.thump
         for side in [1.0, -1.0] {
             var hand: SIMD3<Double> = shape == .cloud ? [0.16, 0.42, side * 0.60] : [0.0, 0.70, side * 0.30]
             func ease(_ goal: SIMD3<Double>, _ amount: Double) { hand = simd_mix(hand, goal, .init(repeating: amount)) }

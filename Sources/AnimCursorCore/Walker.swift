@@ -35,6 +35,11 @@ public struct Walker: Sendable {
     /// 0 to 1 and back while a paw reaches out.
     public var reach: Double { pat.map { sin(.pi * $0) } ?? 0 }
 
+    /// 0 to 1 through a jump, or nil on the ground.
+    public var leap: Double? { jump?.progress }
+    /// 1 at the moment of landing, then quickly back to 0.
+    public private(set) var thump = 0.0
+
     /// How far in front of the screen a gaze seems to be. A gaze overhead then turns the face to the viewer, not away.
     private static let gazeDepth = 60.0
     /// Height of the eyes above the feet.
@@ -49,6 +54,9 @@ public struct Walker: Sendable {
     private var pat: Double?
     private var stillFor = 0.0
     private var hadGaze = false
+    private var jump: Jump?
+    /// Jumped off some text, and stays where it landed until the pointer moves.
+    private var isAway = false
     private var nextBlink: Double
 
     public init(x: Double, y: Double, rope: Double = 92) {
@@ -63,12 +71,27 @@ public struct Walker: Sendable {
 
     public mutating func startPat() { pat = 0 }
 
+    private struct Jump: Sendable {
+        static let duration = 0.45
+        var from: CGPoint, to: CGPoint, progress = 0.0
+        var height: Double { 40 + 0.12 * hypot(to.x - from.x, to.y - from.y) }
+    }
+
+    /// Lands at once, for when the desk changes size.
+    mutating func cancelJump() {
+        jump = nil
+        isAway = false
+    }
+
     /// - Parameters:
     ///   - gesture: a mood to hold, or nil to walk.
     ///   - gaze: a point to keep looking at, or nil to watch the target.
     ///   - avoiding: points the body may not cover, such as the click point.
+    ///   - text: a line of text the body jumps off, or nil.
+    ///   - isCalled: the pointer moved, so someone who jumped away comes back.
     ///   - neighbor: feet of someone to keep elbow room from.
-    mutating func step(toward target: CGPoint, gaze: CGPoint? = nil, avoiding: [CGPoint], neighbor: CGPoint? = nil, gesture: Mood?, bounds: CGRect, dt: Double) {
+    mutating func step(toward target: CGPoint, gaze: CGPoint? = nil, avoiding: [CGPoint], text: CGRect? = nil, isCalled: Bool = true,
+                       neighbor: CGPoint? = nil, gesture: Mood?, bounds: CGRect, dt: Double) {
         time += dt
         beat += dt * 9
         func ease(_ value: inout Double, _ on: Bool, _ rate: Double) { value += ((on ? 1 : 0) - value) * min(1, dt * rate) }
@@ -81,10 +104,32 @@ public struct Walker: Sendable {
         let dx = target.x - x
         let dy = target.y - (y - mix(34, 14, blend.drag))
         let isRooted = gesture == .sleep || gesture == .dizzy || gesture == .wave
-        let rules = Rules(target: isRooted ? nil : target, rope: mix(rope, 66, blend.drag), lift: mix(34, 14, blend.drag),
+        if isCalled { isAway = false }
+        let rules = Rules(target: isRooted || isAway ? nil : target, rope: mix(rope, 66, blend.drag), lift: mix(34, 14, blend.drag),
                           avoiding: gesture == .drag ? [] : avoiding, neighbor: neighbor, bounds: bounds, prefersLeft: cos(yaw) > 0)
-        move(to: rules.spot(from: CGPoint(x: x, y: y)), dt: dt)
-        turn(dx: dx, dy: dy, gaze: gaze, gesture: gesture, dt: dt)
+        let here = CGPoint(x: x, y: y)
+        var spot = rules.spot(from: here)
+        // Someone on the way to a clear spot walks across the text and keeps going.
+        if jump == nil, let text, gesture == nil || gesture == .press, Rules.covers(text, from: spot) {
+            if Rules.covers(text, from: here) || rules.coversPoint(from: here) {
+                // The line grows to the right. Landing there would mean another jump after a few letters.
+                let row = CGRect(x: text.minX, y: text.minY, width: text.width + 600, height: text.height)
+                jump = (rules.landing(off: row, from: here) ?? rules.landing(off: text, from: here)).map { Jump(from: here, to: $0) }
+                isAway = jump != nil
+            } else {
+                spot = here // Waits beside the text instead of walking onto it.
+            }
+        }
+        thump *= 1 - min(1, dt * 9)
+        if let jump {
+            fly(jump, dt: dt)
+            // Faces the way it jumps. Straight up or down has no side, so it keeps the one it has.
+            let way = jump.to.x - jump.from.x
+            turn(dx: (abs(way) > 20 ? way : cos(yaw)) >= 0 ? 100 : -100, dy: 30, gaze: gaze, gesture: nil, dt: dt)
+        } else {
+            move(to: spot, dt: dt)
+            turn(dx: dx, dy: dy, gaze: gaze, gesture: gesture, dt: dt)
+        }
         attend(to: gaze, dt: dt)
         // A wash starts after a short rest and comes back now and then. It closes the eyes, so it waits for a gaze to end.
         let rest = stillFor - 5
@@ -94,6 +139,20 @@ public struct Walker: Sendable {
         let sinceBlink = time - nextBlink
         blink = (0..<0.16).contains(sinceBlink) ? sin(sinceBlink / 0.16 * .pi) : 0
         if sinceBlink > 0.16 { nextBlink = time + .random(in: 2..<5) }
+    }
+
+    private mutating func fly(_ now: Jump, dt: Double) {
+        let from = CGPoint(x: x, y: y), p = min(1, now.progress + dt / Jump.duration)
+        x = mix(now.from.x, now.to.x, p)
+        y = mix(now.from.y, now.to.y, p) - sin(.pi * p) * now.height
+        speed = hypot(x - from.x, y - from.y) / dt
+        stride -= stride * min(1, dt * 10)
+        stillFor = 0
+        jump?.progress = p
+        if p == 1 {
+            jump = nil
+            thump = 1
+        }
     }
 
     private mutating func move(to spot: CGPoint, dt: Double) {
@@ -188,6 +247,34 @@ struct Rules {
         }
         // In a tight corner no spot may be perfect. Not covering anything matters most, then standing still.
         return avoiding.contains { covers($0, from: start) } ? spot : start
+    }
+
+    /// The body as drawn, for text. A line of text is wide, so a box fits better than the area kept clear of a point.
+    private static func body(at spot: CGPoint, margin: Double) -> CGRect {
+        CGRect(x: spot.x - 58, y: spot.y - 116, width: 116, height: 122).insetBy(dx: -margin, dy: -margin)
+    }
+
+    static func covers(_ text: CGRect, from spot: CGPoint, margin: Double = 0) -> Bool { body(at: spot, margin: margin).intersects(text) }
+
+    func coversPoint(from spot: CGPoint) -> Bool { avoiding.contains { covers($0, from: spot) } }
+
+    /// The closest spot that covers neither the text nor any other thing to avoid. Nil when there is no room.
+    func landing(off text: CGRect, from start: CGPoint) -> CGPoint? {
+        let margin = 14.0, above = text.minY - margin - 7, below = text.maxY + margin + 117
+        let beside = [text.minX - margin - 59, text.maxX + margin + 59]
+        let xs = beside + (-15...15).map { start.x + Double($0) * 30 }
+        var best: (spot: CGPoint, cost: Double)?
+        for y in [start.y, below, above] {
+            for x in xs {
+                let spot = CGPoint(x: x, y: y)
+                guard room.contains(spot), !Self.covers(text, from: spot, margin: margin), !coversPoint(from: spot) else { continue }
+                if let neighbor, hypot(x - neighbor.x, (y - neighbor.y) * 1.8) < Self.elbowRoom { continue }
+                // The lines above were written already, so they are the last choice.
+                let cost = hypot(x - start.x, y - start.y) + (y == above ? 40 : 0)
+                if cost < best?.cost ?? .infinity { best = (spot, cost) }
+            }
+        }
+        return best?.spot
     }
 
     private var room: CGRect {

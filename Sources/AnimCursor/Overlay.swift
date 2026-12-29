@@ -16,6 +16,8 @@ final class Overlay: NSObject {
         var replacesPointer: Bool
         var showsDot: Bool
         var leavesPawPrints: Bool
+        /// Only while `watchesTyping` is on.
+        var hopsOffText: Bool
     }
 
     /// Height of a character in desk units.
@@ -243,7 +245,8 @@ final class Overlay: NSObject {
 
         behavior.update(PointerSample(time: now, position: mouse, isDown: NSEvent.pressedMouseButtons & 1 != 0,
                                       clicked: clicked, rightClicked: rightClicked, scrolled: scrolled, typed: keys?.sawKey() ?? false))
-        scene.update(pointer: target, gaze: gaze(now, pointer: target), clicked: clicked, gesture: behavior.gesture, bounds: bounds, dt: dt)
+        let (gaze, text) = typing(now, pointer: target)
+        scene.update(pointer: target, gaze: gaze, text: text, clicked: clicked, gesture: behavior.gesture, bounds: bounds, dt: dt)
         dotPop = clicked ? 1 : max(0, dotPop - dt * 5)
         clicked = false
         rightClicked = false
@@ -263,14 +266,22 @@ final class Overlay: NSObject {
         setRate(isBusy ? .fast : behavior.gesture == .sleep ? .asleep : .resting)
     }
 
-    /// While someone types: the text caret, or the pointer when no caret can be found.
-    private func gaze(_ now: Double, pointer: CGPoint) -> CGPoint? {
+    /// While someone types: the point to look at, and the line of text to keep clear.
+    private func typing(_ now: Double, pointer: CGPoint) -> (gaze: CGPoint?, text: CGRect?) {
         guard keys != nil, behavior.isTyping else {
             caret.forget()
-            return nil
+            return (nil, nil)
         }
         // Accessibility measures like the desk does, but in points.
-        return caret.locate(at: now).map { CGPoint(x: $0.x / unit, y: $0.y / unit) } ?? pointer
+        let place = caret.locate(at: now), points = CGAffineTransform(scaleX: 1 / unit, y: 1 / unit)
+        var text = place?.line.applying(points)
+        if text == nil, caret.hasAnswer {
+            // People often type where they just clicked, so the best guess is the row the pointer was on at the last key.
+            // A row that moved along with the pointer would keep everyone from following it.
+            let guess = deskPoint(behavior.typingPosition)
+            text = CGRect(x: guess.x - 200, y: guess.y - 12 / unit, width: 400, height: 24 / unit)
+        }
+        return (place?.caret.applying(points) ?? pointer, style.hopsOffText ? text : nil)
     }
 
     private func draw(mouse: CGPoint, redraw: Bool) {

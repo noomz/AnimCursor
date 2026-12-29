@@ -242,6 +242,8 @@ private struct GeneralTab: View {
                     Text("Wake up when I type")
                     Text("AnimCursor only counts key presses. It never sees which keys.")
                 }
+                Toggle("Jump away from the text I type", isOn: $preferences.hopsOffText)
+                    .disabled(!preferences.watchesTyping)
                 if preferences.watchesTyping, !canFindCaret {
                     LabeledContent {
                         Button("Allow Access…") { Caret.requestAccess() }

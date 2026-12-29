@@ -12,8 +12,17 @@ final class Caret {
     /// Seconds one question may take.
     private nonisolated static let patience: Float = 0.2
 
+    /// In points from the top left of the main display, with y pointing down.
+    struct Place: Sendable {
+        var caret: CGPoint
+        /// The line of text around the caret, or the whole field when the app only knows that.
+        var line: CGRect
+    }
+
     private let queue = DispatchQueue(label: "caret", qos: .userInitiated)
-    private var place: CGPoint?
+    private var place: Place?
+    /// The app in front was asked, and `locate` returns what it said. Nil then means that it does not know.
+    private(set) var hasAnswer = false
     private var isAsking = false
     private var askedAt = -Double.infinity
     /// The process in front when the place was found. A caret means nothing after a switch to another app.
@@ -21,9 +30,9 @@ final class Caret {
     /// Goes up when the place is forgotten, so an answer that arrives later is dropped.
     private var round = 0
 
-    /// The last known place, in points from the top left of the main display, with y pointing down.
+    /// The last known place.
     /// Call it every frame while someone types. It asks again when the answer gets old.
-    func locate(at now: Double) -> CGPoint? {
+    func locate(at now: Double) -> Place? {
         // Asking this app about itself would run AppKit code off the main thread.
         guard !NSApp.isActive else {
             forget()
@@ -48,14 +57,17 @@ final class Caret {
     }
 
     func forget() {
-        guard place != nil || isAsking else { return }
+        guard hasAnswer || isAsking else { return }
         place = nil
+        hasAnswer = false
         round += 1
     }
 
-    private func answer(_ found: CGPoint?, _ round: Int) {
+    private func answer(_ found: Place?, _ round: Int) {
         isAsking = false
-        if round == self.round { place = found }
+        guard round == self.round else { return }
+        place = found
+        hasAnswer = true
     }
 
     // MARK: Permission
@@ -80,12 +92,28 @@ final class Caret {
 
     // MARK: Asking
 
-    private nonisolated static func find() -> CGPoint? {
+    private nonisolated static func find() -> Place? {
         guard AXIsProcessTrusted() else { return nil }
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, patience) // On this element it covers every question this app asks.
         guard let focused = value(of: kAXFocusedUIElementAttribute, in: system), CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
         let element = focused as! AXUIElement
+        let field = frame(of: element)
+        guard let (caret, end) = caret(in: element) else {
+            // A small text field is as good as a line. A big one could be a whole page.
+            guard let field, field.height < 160, let role = value(of: kAXRoleAttribute, in: element) as? String,
+                  [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) else { return nil }
+            return Place(caret: CGPoint(x: field.midX, y: field.midY), line: field)
+        }
+        // Leaves some room on the right for the next words.
+        var row = (line(at: end, in: element) ?? CGRect(x: caret.minX - 200, y: caret.minY, width: 200, height: caret.height)).union(caret)
+        row.size.width += 40
+        if let field, field.intersects(row) { row = row.intersection(field) }
+        return Place(caret: CGPoint(x: caret.minX, y: caret.midY), line: row)
+    }
+
+    /// A thin box where the next letter goes, and its place in the text.
+    private nonisolated static func caret(in element: AXUIElement) -> (CGRect, Int)? {
         var selection = CFRange()
         guard let range = value(of: kAXSelectedTextRangeAttribute, in: element), CFGetTypeID(range) == AXValueGetTypeID(),
               AXValueGetValue(range as! AXValue, .cfRange, &selection) else { return nil }
@@ -93,10 +121,31 @@ final class Caret {
         // Another app chose these numbers, so they can be anything.
         let (end, isTooBig) = selection.location.addingReportingOverflow(selection.length)
         guard selection.location >= 0, selection.length >= 0, !isTooBig, end < .max else { return nil }
-        if let rect = bounds(of: CFRange(location: end, length: 0), in: element) { return CGPoint(x: rect.minX, y: rect.midY) }
+        func edge(_ x: Double, _ rect: CGRect) -> (CGRect, Int) { (CGRect(x: x, y: rect.minY, width: 1, height: rect.height), end) }
+        if let rect = bounds(of: CFRange(location: end, length: 0), in: element) { return edge(rect.minX, rect) }
         // Some apps only know where characters are, so use the edge of the one before or after.
-        if end > 0, let rect = bounds(of: CFRange(location: end - 1, length: 1), in: element) { return CGPoint(x: rect.maxX, y: rect.midY) }
-        return bounds(of: CFRange(location: end, length: 1), in: element).map { CGPoint(x: $0.minX, y: $0.midY) }
+        if end > 0, let rect = bounds(of: CFRange(location: end - 1, length: 1), in: element) { return edge(rect.maxX, rect) }
+        return bounds(of: CFRange(location: end, length: 1), in: element).map { edge($0.minX, $0) }
+    }
+
+    /// Where the line that holds this place in the text is drawn.
+    private nonisolated static func line(at index: Int, in element: AXUIElement) -> CGRect? {
+        var number: CFTypeRef?, answer: CFTypeRef?, range = CFRange()
+        guard AXUIElementCopyParameterizedAttributeValue(element, kAXLineForIndexParameterizedAttribute as CFString, index as CFNumber, &number) == .success,
+              let number, CFGetTypeID(number) == CFNumberGetTypeID(),
+              AXUIElementCopyParameterizedAttributeValue(element, kAXRangeForLineParameterizedAttribute as CFString, number, &answer) == .success,
+              let answer, CFGetTypeID(answer) == AXValueGetTypeID(), AXValueGetValue(answer as! AXValue, .cfRange, &range),
+              range.location >= 0, range.length > 0 else { return nil }
+        return bounds(of: range, in: element)
+    }
+
+    private nonisolated static func frame(of element: AXUIElement) -> CGRect? {
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard let position = value(of: kAXPositionAttribute, in: element), CFGetTypeID(position) == AXValueGetTypeID(),
+              let extent = value(of: kAXSizeAttribute, in: element), CFGetTypeID(extent) == AXValueGetTypeID(),
+              AXValueGetValue(position as! AXValue, .cgPoint, &origin), AXValueGetValue(extent as! AXValue, .cgSize, &size),
+              [origin.x, origin.y, size.width, size.height].allSatisfy(\.isFinite), size.width > 0, size.height > 0 else { return nil }
+        return CGRect(origin: origin, size: size)
     }
 
     private nonisolated static func value(of attribute: String, in element: AXUIElement) -> CFTypeRef? {

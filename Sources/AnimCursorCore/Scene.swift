@@ -36,12 +36,15 @@ public struct Scene: Sendable {
         lead.y *= factor
         friend?.x *= factor
         friend?.y *= factor
+        lead.cancelJump()
+        friend?.cancelJump()
         yarn = nil
         lastPointer = nil
     }
 
     /// `gaze` is something to look at other than the pointer. Yarn and every held mood come first.
-    public mutating func update(pointer: CGPoint, gaze: CGPoint? = nil, clicked: Bool, gesture: Mood?, bounds: CGRect, dt: Double) {
+    /// `text` is the line someone types on. Whoever covers it jumps away.
+    public mutating func update(pointer: CGPoint, gaze: CGPoint? = nil, text: CGRect? = nil, clicked: Bool, gesture: Mood?, bounds: CGRect, dt: Double) {
         guard dt > 0 else { return }
         if clicked { lead.startPat() }
 
@@ -52,22 +55,24 @@ public struct Scene: Sendable {
             ball.step(bounds: bounds, dt: dt)
             yarn = ball.age > Self.playTime ? nil : ball
         }
+        let hasMoved = lastPointer.map { hypot(pointer.x - $0.x, pointer.y - $0.y) > 0.5 } ?? true
         lastPointer = pointer
 
         let isPlaying = yarn != nil && (gesture == nil || gesture == .press || gesture == .sleep)
         let mood = isPlaying ? nil : gesture
         let gaze = isPlaying || (gesture != nil && gesture != .press) ? nil : gaze
+        let text = isPlaying ? nil : text, isCalled = isPlaying || hasMoved
         let avoiding = [pointer] + (yarn.map { [CGPoint(x: $0.x, y: $0.y - Yarn.radius)] } ?? [])
 
         if isPlaying { Self.play(&lead, &yarn!, dt) }
         let leadTarget = isPlaying ? CGPoint(x: yarn!.x, y: yarn!.y - 30) : pointer
-        lead.step(toward: leadTarget, gaze: gaze, avoiding: avoiding, gesture: mood, bounds: bounds, dt: dt)
+        lead.step(toward: leadTarget, gaze: gaze, avoiding: avoiding, text: text, isCalled: isCalled, gesture: mood, bounds: bounds, dt: dt)
 
         guard var pal = friend else { return }
         if isPlaying { Self.play(&pal, &yarn!, dt) }
         let heel = CGPoint(x: lead.x, y: lead.y - 34)
         // Only one of them can hold on to the pointer.
-        pal.step(toward: isPlaying ? leadTarget : heel, gaze: gaze, avoiding: avoiding, neighbor: CGPoint(x: lead.x, y: lead.y),
+        pal.step(toward: isPlaying ? leadTarget : heel, gaze: gaze, avoiding: avoiding, text: text, isCalled: isCalled, neighbor: CGPoint(x: lead.x, y: lead.y),
                  gesture: mood == .drag ? nil : mood, bounds: bounds, dt: dt)
         friend = pal
     }

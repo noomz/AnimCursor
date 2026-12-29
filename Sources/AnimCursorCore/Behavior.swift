@@ -46,6 +46,8 @@ public struct Behavior: Sendable {
     public private(set) var gesture: Mood?
     /// Keys went down a moment ago. Not a mood: characters keep walking or standing, and only look elsewhere.
     public private(set) var isTyping = false
+    /// Where the pointer was when the last key went down.
+    public private(set) var typingPosition = CGPoint.zero
 
     private let timing: Timing
     private var previous: PointerSample?
@@ -62,7 +64,10 @@ public struct Behavior: Sendable {
 
     public mutating func update(_ sample: PointerSample) {
         defer { previous = sample }
-        if sample.typed { typedAt = sample.time }
+        if sample.typed {
+            typedAt = sample.time
+            typingPosition = sample.position
+        }
         isTyping = sample.time - typedAt < timing.typing
         guard let previous else {
             lastActivity = sample.time

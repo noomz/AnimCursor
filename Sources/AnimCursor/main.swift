@@ -53,7 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var style: Overlay.Style {
         .init(look: preferences.look, size: preferences.size, replacesPointer: preferences.replacesPointer, showsDot: preferences.showsDot,
-              leavesPawPrints: preferences.leavesPawPrints)
+              leavesPawPrints: preferences.leavesPawPrints,
+              hopsOffText: preferences.hopsOffText)
     }
 
     private func apply() {

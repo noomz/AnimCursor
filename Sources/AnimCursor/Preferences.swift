@@ -20,12 +20,14 @@ final class Preferences: ObservableObject {
     /// Seconds without activity.
     @Published var sleepAfter: Double { didSet { store.set(sleepAfter, forKey: "sleepAfter") } }
     @Published var watchesTyping: Bool { didSet { store.set(watchesTyping, forKey: "watchesTyping") } }
+    /// Part of `watchesTyping`, so it does nothing while that is off.
+    @Published var hopsOffText: Bool { didSet { store.set(hopsOffText, forKey: "hopsOffText") } }
     @Published var isPaused = false
 
     private let store = UserDefaults.standard
 
     init() {
-        store.register(defaults: ["size": 110.0, "replacesPointer": true, "showsDot": true, "sleepAfter": 30.0])
+        store.register(defaults: ["size": 110.0, "replacesPointer": true, "showsDot": true, "sleepAfter": 30.0, "hopsOffText": true])
         characterID = store.string(forKey: "character") ?? Self.defaultActor
         friendID = store.string(forKey: "friend")
         look = store.string(forKey: "look").flatMap(Look.init) ?? .softToy
@@ -34,6 +36,7 @@ final class Preferences: ObservableObject {
         showsDot = store.bool(forKey: "showsDot")
         leavesPawPrints = store.bool(forKey: "leavesPawPrints")
         sleepAfter = max(5, store.double(forKey: "sleepAfter"))
+        hopsOffText = store.bool(forKey: "hopsOffText")
         watchesTyping = store.bool(forKey: "watchesTyping")
     }
 }

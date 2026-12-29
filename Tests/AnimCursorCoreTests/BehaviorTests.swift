@@ -112,6 +112,16 @@ private struct Hand {
         #expect(!hand.behavior.isTyping)
     }
 
+    @Test func remembersWhereThePointerWasAtTheLastKey() {
+        var hand = Hand()
+        hand.tick(key: true)
+        for _ in 0..<20 { hand.tick(dx: 30) }
+        #expect(hand.behavior.isTyping)
+        #expect(hand.behavior.typingPosition == CGPoint(x: 500, y: 500))
+        hand.tick(key: true)
+        #expect(hand.behavior.typingPosition == CGPoint(x: 1100, y: 500))
+    }
+
     @Test func shakingMakesDizzyButSweepingDoesNot() {
         var hand = Hand()
         for i in 0..<60 { hand.tick(dx: (i / 6) % 2 == 0 ? 30 : -30) }
