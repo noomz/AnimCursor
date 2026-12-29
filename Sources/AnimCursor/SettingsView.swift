@@ -257,10 +257,12 @@ private struct GeneralTab: View {
                 }
             }
             Section("App") {
-                Toggle(isOn: $preferences.showsInCaptures) {
+                let isPointer = canReplacePointer && preferences.replacesPointer
+                Toggle(isOn: isPointer ? .constant(true) : $preferences.showsInCaptures) {
                     Text("Show in screenshots and recordings")
-                    Text("Characters always hide while you choose a window or an area with the macOS screenshot tool.")
+                    Text(isPointer ? "Always on while the character replaces the pointer." : "Characters always hide while you choose a window or an area with the macOS screenshot tool.")
                 }
+                .disabled(isPointer)
                 Toggle("Open at login", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, on in setLogin(on) }
                 if updates.isAvailable {

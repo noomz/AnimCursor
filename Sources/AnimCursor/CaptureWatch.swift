@@ -8,7 +8,8 @@ import Foundation
 @MainActor
 final class CaptureWatch {
     /// Listing the windows takes a few milliseconds, so it happens on a queue and not in every frame.
-    private static let interval = 0.25
+    /// A longer wait loses to someone who presses Space right after the shortcut.
+    private static let interval = 0.1
 
     private let queue = DispatchQueue(label: "capture", qos: .userInitiated)
     private var isCapturing = false

@@ -67,7 +67,7 @@ final class Overlay: NSObject {
         behavior = Self.behavior(sleepAfter)
         scene = Scene(pointer: .zero)
         yarnLayer = renderer.makeLayer()
-        panel = Self.makePanel(style)
+        panel = Self.makePanel(isInCaptures: Self.isInCaptures(style, pointer))
         super.init()
 
         let view = NSView()
@@ -101,7 +101,12 @@ final class Overlay: NSObject {
 
     // MARK: Window
 
-    private static func makePanel(_ style: Style) -> NSPanel {
+    /// A character that replaces the pointer always is, or a recording would show no pointer at all.
+    private static func isInCaptures(_ style: Style, _ pointer: SystemPointer) -> Bool {
+        style.showsInCaptures || style.replacesPointer && pointer.isSupported
+    }
+
+    private static func makePanel(isInCaptures: Bool) -> NSPanel {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -111,14 +116,14 @@ final class Overlay: NSObject {
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.setAccessibilityElement(false)
-        if !style.showsInCaptures { panel.sharingType = .none }
+        if !isInCaptures { panel.sharingType = .none }
         return panel
     }
 
     /// Changing `sharingType` is not enough. On macOS 27.3 a window that was shown to captures again never leaves them.
-    private func replacePanel() {
+    private func replacePanel(isInCaptures: Bool) {
         let old = panel, view = old.contentView
-        panel = Self.makePanel(style)
+        panel = Self.makePanel(isInCaptures: isInCaptures)
         panel.setFrame(old.frame, display: false)
         old.contentView = nil
         panel.contentView = view
@@ -366,7 +371,8 @@ final class Overlay: NSObject {
             paws.clear()
             trails = [PawTrail(), PawTrail()]
         }
-        if let old, old.showsInCaptures != style.showsInCaptures { replacePanel() }
+        let isInCaptures = Self.isInCaptures(style, pointer)
+        if let old, Self.isInCaptures(old, pointer) != isInCaptures { replacePanel(isInCaptures: isInCaptures) }
         dot.isHidden = !(hidesPointer && style.showsDot)
         if !hidesPointer { pointer.show() }
         let isSoft = style.look == .softToy
