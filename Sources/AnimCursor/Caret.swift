@@ -74,10 +74,17 @@ final class Caret {
 
     static var isAllowed: Bool { AXIsProcessTrusted() }
 
-    /// Shows the system's own prompt, which leads to System Settings.
+    /// Since macOS 27.3 an app that asks waits in the + menu below the list, and not in the list itself.
+    static var isAddedByHand: Bool {
+        if #available(macOS 27.3, *) { true } else { false }
+    }
+
+    /// Asks the system for access, and opens the list in System Settings where the user gives it.
     static func requestAccess() {
         // The value of kAXTrustedCheckOptionPrompt, a global variable that Swift 6 does not let through.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        // The system can ignore the question without a word, for example after someone said no.
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
 
     /// Fires when `isAllowed` may have changed. The system announces a change a moment before it takes effect.

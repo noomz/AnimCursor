@@ -248,8 +248,11 @@ private struct GeneralTab: View {
                     LabeledContent {
                         Button("Allow Access…") { Caret.requestAccess() }
                     } label: {
-                        Text("The eyes follow the pointer for now. To follow the text cursor, AnimCursor needs Accessibility access.")
-                            .font(.callout).foregroundStyle(.secondary)
+                        VStack(alignment: .leading) {
+                            Text("The eyes follow the pointer for now. To follow the text cursor, AnimCursor needs Accessibility access.")
+                            if Caret.isAddedByHand { Text("In System Settings, click + below the list and choose AnimCursor.") }
+                        }
+                        .font(.callout).foregroundStyle(.secondary)
                     }
                 }
             }

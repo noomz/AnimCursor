@@ -47,6 +47,7 @@ final class Overlay: NSObject {
     /// Nil unless the user turned it on.
     private var keys: KeyWatch?
     private let caret = Caret()
+    private let capture = CaptureWatch()
 
     private var behavior: Behavior
     private var scene: Scene
@@ -251,7 +252,9 @@ final class Overlay: NSObject {
         clicked = false
         rightClicked = false
         scrolled = false
-        if hidesPointer { pointer.hide() }
+        let isCapturing = capture.isCapturing(at: now)
+        if hidesPointer { isCapturing ? pointer.show() : pointer.hide() }
+        if (panel.alphaValue == 0) != isCapturing { panel.alphaValue = isCapturing ? 0 : 1 }
 
         // Layers glide at the full rate. Redrawing the artwork at 60 is smooth enough, and half the work.
         let redraw = now - lastDraw > 1.0 / 70

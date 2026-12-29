@@ -44,6 +44,7 @@ open build/AnimCursor.app
 | Shake the pointer | Get dizzy |
 | Stop for a moment | Cats wash their face |
 | Stop for a while | Fall asleep |
+| Take a screenshot | Hide while you choose a window or an area with the macOS screenshot tool |
 | Type (off by default) | Wake up, look at the text cursor and jump off your text |
 
 To play, choose **Throw Yarn Ball** from the menu bar icon. You can knock the ball along with the pointer.
@@ -56,6 +57,7 @@ To make the characters notice your typing, open **Settings > General** and turn 
 
 - AnimCursor only counts key presses. It never sees which keys. Counting needs no permission.
 - To look at the text cursor, AnimCursor needs Accessibility access. It uses that access only to find where the text cursor is, and never reads your text.
+- To give that access, click **Allow Access…**. On macOS 27.3 or later, click **+** below the list that opens and choose AnimCursor.
 - Without that access, or in an app that does not report its text cursor, the characters look at the pointer.
 - A character that covers the line you type jumps away, and stays there until you move the pointer. Without a text cursor to go by, it clears the row of the pointer. To stop this, turn off **Jump away from the text I type**.
 - Characters made from your own art wake up, and turn to that side if the art can turn. Their eyes are part of the picture and do not move.
