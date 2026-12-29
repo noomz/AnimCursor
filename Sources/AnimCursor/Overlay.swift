@@ -325,7 +325,7 @@ final class Overlay: NSObject {
                 paws.stamp(at: stagePoint(print.position), angle: -print.angle, unit: unit, scale: scale)
             }
         }
-        doodles[1].layer.isHidden = cast.count < 2
+        if cast.count < 2 { doodles[1].layer.isHidden = true }
         drawYarn(scale: scale, redraw: redraw)
         dot.position = CGPoint(x: mouse.x - panel.frame.minX, y: mouse.y - panel.frame.minY)
         dot.contentsScale = scale

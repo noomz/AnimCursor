@@ -144,6 +144,10 @@ final class Doodles {
     }
 
     func update(_ walker: Walker, feet: CGPoint, unit: Double, scale: Double) {
+        // They are rarely on screen, and moving layers that nobody sees still costs work on every frame.
+        let isHidden = max(walker.blend.sleep, walker.blend.dizzy) < 0.01
+        if layer.isHidden != isHidden { layer.isHidden = isHidden }
+        guard !isHidden else { return }
         layer.position = feet
         for (i, text) in letters.enumerated() {
             let u = (walker.time * 0.38 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
