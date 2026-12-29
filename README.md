@@ -56,7 +56,7 @@ By default, the character replaces the pointer, and a dot marks the exact point 
 
 To make the characters notice your typing, open **Settings > General** and turn on **Wake up when I type**.
 
-- AnimCursor only counts key presses. It never sees which keys. Counting needs no permission.
+- AnimCursor only counts key presses. It never sees which keys. Counting needs no permission. With this option off, the count only tells it when to look for the macOS screenshot tool.
 - To look at the text cursor, AnimCursor needs Accessibility access. It uses that access only to find where the text cursor is, and never reads your text.
 - To give that access, click **Allow Access…**. On macOS 27.3 or later, click **+** below the list that opens and choose AnimCursor.
 - Without that access, or in an app that does not report its text cursor, the characters look at the pointer.
@@ -85,6 +85,8 @@ macOS has no public way to hide the pointer while another app is in front. AnimC
 
 - AnimCursor cannot be in the Mac App Store.
 - A future macOS version can remove the call. In that case, the character walks beside the pointer.
+
+AnimCursor asks macOS to keep characters that walk beside the pointer out of screenshots and recordings. This works on macOS 27.3. Another macOS version or capture app can ignore it.
 
 If AnimCursor quits or crashes, macOS shows your pointer again.
 

@@ -7,18 +7,24 @@ import Foundation
 /// A character always stands there, so the window below can only be chosen while the characters hide.
 @MainActor
 final class CaptureWatch {
-    /// Listing the windows takes a few milliseconds, so it happens on a queue and not in every frame.
-    /// A longer wait loses to someone who presses Space right after the shortcut.
-    private static let interval = 0.1
+    /// Listing the windows takes a few milliseconds, so it happens on a queue and seldom.
+    private static let interval = 1.0
+    /// While the tool shows, and for a second after a key press, because the tool mostly starts with a shortcut.
+    /// A longer wait loses to someone who presses Space right after it.
+    private static let quickInterval = 0.05
 
     private let queue = DispatchQueue(label: "capture", qos: .userInitiated)
     private var isCapturing = false
     private var isAsking = false
     private var askedAt = -Double.infinity
+    private var keys = KeyWatch()
+    private var keyAt = -Double.infinity
 
     /// The last known answer. Call it every frame. It asks again when the answer gets old.
     func isCapturing(at now: Double) -> Bool {
-        if !isAsking, now - askedAt >= Self.interval {
+        if keys.sawKey() { keyAt = now }
+        let interval = isCapturing || now - keyAt < 1 ? Self.quickInterval : Self.interval
+        if !isAsking, now - askedAt >= interval {
             isAsking = true
             askedAt = now
             queue.async { [self] in
