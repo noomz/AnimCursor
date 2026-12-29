@@ -18,6 +18,7 @@ final class Overlay: NSObject {
         var leavesPawPrints: Bool
         /// Only while `watchesTyping` is on.
         var hopsOffText: Bool
+        var showsInCaptures: Bool
     }
 
     /// Height of a character in desk units.
@@ -29,7 +30,7 @@ final class Overlay: NSObject {
 
     private let renderer: ToyRenderer
     private let pointer: SystemPointer
-    private let panel: NSPanel
+    private var panel: NSPanel
     private let stage = CALayer()
     private var lead: any Performer
     private var friend: (any Performer)?
@@ -66,17 +67,8 @@ final class Overlay: NSObject {
         behavior = Self.behavior(sleepAfter)
         scene = Scene(pointer: .zero)
         yarnLayer = renderer.makeLayer()
-        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel = Self.makePanel(style)
         super.init()
-
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.ignoresMouseEvents = true
-        panel.hidesOnDeactivate = false
-        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        panel.setAccessibilityElement(false)
 
         let view = NSView()
         view.wantsLayer = true
@@ -105,6 +97,33 @@ final class Overlay: NSObject {
         dot.zPosition = 20
         stage.addSublayer(dot)
         applyStyle(old: nil)
+    }
+
+    // MARK: Window
+
+    private static func makePanel(_ style: Style) -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false
+        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.setAccessibilityElement(false)
+        if !style.showsInCaptures { panel.sharingType = .none }
+        return panel
+    }
+
+    /// Changing `sharingType` is not enough. On macOS 27.3 a window that was shown to captures again never leaves them.
+    private func replacePanel() {
+        let old = panel, view = old.contentView
+        panel = Self.makePanel(style)
+        panel.setFrame(old.frame, display: false)
+        old.contentView = nil
+        panel.contentView = view
+        if old.isVisible { panel.orderFrontRegardless() }
+        old.orderOut(nil)
     }
 
     // MARK: Cast
@@ -347,6 +366,7 @@ final class Overlay: NSObject {
             paws.clear()
             trails = [PawTrail(), PawTrail()]
         }
+        if let old, old.showsInCaptures != style.showsInCaptures { replacePanel() }
         dot.isHidden = !(hidesPointer && style.showsDot)
         if !hidesPointer { pointer.show() }
         let isSoft = style.look == .softToy

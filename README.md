@@ -44,7 +44,7 @@ open build/AnimCursor.app
 | Shake the pointer | Get dizzy |
 | Stop for a moment | Cats wash their face |
 | Stop for a while | Fall asleep |
-| Take a screenshot | Hide while you choose a window or an area with the macOS screenshot tool |
+| Take a screenshot, record or share the screen | Stay out of the picture. To show them, turn on **Settings > General > Show in screenshots and recordings** |
 | Type (off by default) | Wake up, look at the text cursor and jump off your text |
 
 To play, choose **Throw Yarn Ball** from the menu bar icon. You can knock the ball along with the pointer.

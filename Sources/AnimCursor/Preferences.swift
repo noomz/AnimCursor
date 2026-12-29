@@ -22,6 +22,8 @@ final class Preferences: ObservableObject {
     @Published var watchesTyping: Bool { didSet { store.set(watchesTyping, forKey: "watchesTyping") } }
     /// Part of `watchesTyping`, so it does nothing while that is off.
     @Published var hopsOffText: Bool { didSet { store.set(hopsOffText, forKey: "hopsOffText") } }
+    /// In pictures, recordings and shared screens, whichever app makes them.
+    @Published var showsInCaptures: Bool { didSet { store.set(showsInCaptures, forKey: "showsInCaptures") } }
     @Published var isPaused = false
 
     private let store = UserDefaults.standard
@@ -38,5 +40,6 @@ final class Preferences: ObservableObject {
         sleepAfter = max(5, store.double(forKey: "sleepAfter"))
         hopsOffText = store.bool(forKey: "hopsOffText")
         watchesTyping = store.bool(forKey: "watchesTyping")
+        showsInCaptures = store.bool(forKey: "showsInCaptures")
     }
 }

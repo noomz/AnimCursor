@@ -257,6 +257,10 @@ private struct GeneralTab: View {
                 }
             }
             Section("App") {
+                Toggle(isOn: $preferences.showsInCaptures) {
+                    Text("Show in screenshots and recordings")
+                    Text("Characters always hide while you choose a window or an area with the macOS screenshot tool.")
+                }
                 Toggle("Open at login", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, on in setLogin(on) }
                 if updates.isAvailable {
