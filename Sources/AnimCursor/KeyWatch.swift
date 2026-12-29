@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// Notices that someone is typing, from the system's running count of key presses.
+/// Notices that a key went down, from the system's running count of key presses.
 ///
 /// A count is all it reads, so this app never learns which keys. It needs no permission,
 /// unlike an event tap or a key monitor.

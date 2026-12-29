@@ -44,6 +44,8 @@ open build/AnimCursor.app
 | Shake the pointer | Get dizzy |
 | Stop for a moment | Cats wash their face |
 | Stop for a while | Fall asleep |
+| Take a screenshot or record the screen | Show up only when they replace the pointer, or when **Settings > General > Show in screenshots and recordings** is on |
+| Choose a window or an area with the macOS screenshot tool | Hide until you choose |
 | Type (off by default) | Wake up, look at the text cursor and jump off your text |
 
 To play, choose **Throw Yarn Ball** from the menu bar icon. You can knock the ball along with the pointer.
@@ -54,8 +56,9 @@ By default, the character replaces the pointer, and a dot marks the exact point 
 
 To make the characters notice your typing, open **Settings > General** and turn on **Wake up when I type**.
 
-- AnimCursor only counts key presses. It never sees which keys. Counting needs no permission.
+- AnimCursor only counts key presses. It never sees which keys. Counting needs no permission. With this option off, the count only tells it when to look for the macOS screenshot tool.
 - To look at the text cursor, AnimCursor needs Accessibility access. It uses that access only to find where the text cursor is, and never reads your text.
+- To give that access, click **Allow Access…**. On macOS 27.3 or later, click **+** below the list that opens and choose AnimCursor.
 - Without that access, or in an app that does not report its text cursor, the characters look at the pointer.
 - A character that covers the line you type jumps away, and stays there until you move the pointer. Without a text cursor to go by, it clears the row of the pointer. To stop this, turn off **Jump away from the text I type**.
 - Characters made from your own art wake up, and turn to that side if the art can turn. Their eyes are part of the picture and do not move.
@@ -82,6 +85,8 @@ macOS has no public way to hide the pointer while another app is in front. AnimC
 
 - AnimCursor cannot be in the Mac App Store.
 - A future macOS version can remove the call. In that case, the character walks beside the pointer.
+
+AnimCursor asks macOS to keep characters that walk beside the pointer out of screenshots and recordings. This works on macOS 27.3. Another macOS version or capture app can ignore it.
 
 If AnimCursor quits or crashes, macOS shows your pointer again.
 

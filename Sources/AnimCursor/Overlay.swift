@@ -18,6 +18,7 @@ final class Overlay: NSObject {
         var leavesPawPrints: Bool
         /// Only while `watchesTyping` is on.
         var hopsOffText: Bool
+        var showsInCaptures: Bool
     }
 
     /// Height of a character in desk units.
@@ -29,7 +30,7 @@ final class Overlay: NSObject {
 
     private let renderer: ToyRenderer
     private let pointer: SystemPointer
-    private let panel: NSPanel
+    private var panel: NSPanel
     private let stage = CALayer()
     private var lead: any Performer
     private var friend: (any Performer)?
@@ -47,6 +48,7 @@ final class Overlay: NSObject {
     /// Nil unless the user turned it on.
     private var keys: KeyWatch?
     private let caret = Caret()
+    private let capture = CaptureWatch()
 
     private var behavior: Behavior
     private var scene: Scene
@@ -65,17 +67,8 @@ final class Overlay: NSObject {
         behavior = Self.behavior(sleepAfter)
         scene = Scene(pointer: .zero)
         yarnLayer = renderer.makeLayer()
-        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel = Self.makePanel(isInCaptures: Self.isInCaptures(style, pointer))
         super.init()
-
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.ignoresMouseEvents = true
-        panel.hidesOnDeactivate = false
-        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        panel.setAccessibilityElement(false)
 
         let view = NSView()
         view.wantsLayer = true
@@ -104,6 +97,38 @@ final class Overlay: NSObject {
         dot.zPosition = 20
         stage.addSublayer(dot)
         applyStyle(old: nil)
+    }
+
+    // MARK: Window
+
+    /// A character that replaces the pointer always is, or a recording would show no pointer at all.
+    private static func isInCaptures(_ style: Style, _ pointer: SystemPointer) -> Bool {
+        style.showsInCaptures || style.replacesPointer && pointer.isSupported
+    }
+
+    private static func makePanel(isInCaptures: Bool) -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false
+        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.setAccessibilityElement(false)
+        if !isInCaptures { panel.sharingType = .none }
+        return panel
+    }
+
+    /// Changing `sharingType` is not enough. On macOS 27.3 a window that was shown to captures again never leaves them.
+    private func replacePanel(isInCaptures: Bool) {
+        let old = panel, view = old.contentView
+        panel = Self.makePanel(isInCaptures: isInCaptures)
+        panel.setFrame(old.frame, display: false)
+        old.contentView = nil
+        panel.contentView = view
+        if old.isVisible { panel.orderFrontRegardless() }
+        old.orderOut(nil)
     }
 
     // MARK: Cast
@@ -251,7 +276,9 @@ final class Overlay: NSObject {
         clicked = false
         rightClicked = false
         scrolled = false
-        if hidesPointer { pointer.hide() }
+        let isCapturing = capture.isCapturing(at: now)
+        if hidesPointer { isCapturing ? pointer.show() : pointer.hide() }
+        if (panel.alphaValue == 0) != isCapturing { panel.alphaValue = isCapturing ? 0 : 1 }
 
         // Layers glide at the full rate. Redrawing the artwork at 60 is smooth enough, and half the work.
         let redraw = now - lastDraw > 1.0 / 70
@@ -344,6 +371,8 @@ final class Overlay: NSObject {
             paws.clear()
             trails = [PawTrail(), PawTrail()]
         }
+        let isInCaptures = Self.isInCaptures(style, pointer)
+        if let old, Self.isInCaptures(old, pointer) != isInCaptures { replacePanel(isInCaptures: isInCaptures) }
         dot.isHidden = !(hidesPointer && style.showsDot)
         if !hidesPointer { pointer.show() }
         let isSoft = style.look == .softToy
